@@ -271,6 +271,19 @@ main { min-width: 0; }
 .mc-opts .btn.richtig { border-color: var(--rechnen); background: var(--rechnen-soft); }
 .mc-opts .btn.falsch { border-color: var(--hinweis); background: var(--hinweis-soft); }
 .rechner-aufgabe { margin-top: 6px; }
+.mk-felder { margin: 10px 0 0; padding-left: 1.6em; }
+.mk-felder li { margin: 5px 0; }
+.mk-input { width: 100%; box-sizing: border-box; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 6px 9px; }
+.mk-input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+.mk-cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.mk-cmp ol { margin: 4px 0 0; padding-left: 1.4em; }
+.mk-cmp li { margin: 3px 0; }
+.mk-head { font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.mk-folie li.mk-hit::marker { color: var(--rechnen); font-weight: 700; }
+.mk-mark { color: var(--rechnen); font-weight: 700; }
+.mk-leer { color: var(--muted); font-style: italic; }
+.mk-note { font-size: .82rem; color: var(--muted); margin: 10px 0 0; }
+@media (max-width: 560px) { .mk-cmp { grid-template-columns: 1fr; } }
 
 /* Formelblatt */
 .fb-section { break-inside: avoid-column; }
