@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>K7 Visual Servoing · MVSR Prüfung</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f7b8a'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='white'%3EM%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-page="skript" data-root="../" data-kapitel="7">
+<div class="page">
+<aside class="toc"></aside>
+<main>
+
+<div class="kicker">Kapitel 7 · Foliensatz 7</div>
+<h1>Visual Servoing</h1>
+<p class="lead">Wie wird aus Bildinformation eine Roboterbewegung? Die Kamera wird zum Sensor in einem geschlossenen Regelkreis. Aus dem Unterschied zwischen aktuellem und gewünschtem Bild folgt die Geschwindigkeit der Kamera.</p>
+
+<h2 id="nutshell">Visual Servoing in a Nutshell <span class="folie">F3–F5</span></h2>
+
+<p>Bis jetzt konnten wir Objekte und Merkmale im Kamerabild erkennen, Korrespondenzen zwischen Bildern bestimmen und die Pose eines Objekts relativ zur Kamera schätzen. Die Kamera liefert also Information über die Umgebung.</p>
+<p><strong>Neue Frage:</strong> Wie kann diese Information verwendet werden, um einen Roboter gezielt zu einer gewünschten Lage zu bewegen?</p>
+
+<h3 id="einmalig">Warum reicht eine einmalige Pose-Schätzung nicht? <span class="folie">F4</span></h3>
+<p>Bei einer einmaligen Messung erfasst die Kamera die Szene, die Objektpose wird bestimmt, und die Roboterbewegung wird berechnet und ausgeführt. Danach wird nicht mehr nachgesehen.</p>
+<div class="box merk">
+  <div class="box-title">Merkliste · Probleme der einmaligen Messung <span class="anzahl">6</span></div>
+  <ol>
+    <li>Kalibrierfehler</li>
+    <li>ungenaue Pose-Schätzung</li>
+    <li>Positioniergenauigkeit des Roboters</li>
+    <li>Modellabweichungen</li>
+    <li>Bewegung des Objekts</li>
+    <li>externe Störungen</li>
+  </ol>
+</div>
+
+<h3 id="grundidee">Grundidee <span class="folie">F5</span></h3>
+<div class="box def">
+  <div class="box-title">Definition</div>
+  <p><strong>Visual Servoing</strong> nutzt visuelle Information als Rückführung zur Regelung einer Roboterbewegung. Die Kamera ist ein Sensor im geschlossenen Regelkreis.</p>
+</div>
+<div class="box merk">
+  <div class="box-title">Ablauf <span class="anzahl">5</span></div>
+  <ol>
+    <li>Die Kamera beobachtet den Roboter bzw. das Objekt kontinuierlich.</li>
+    <li>Aus dem aktuellen Kamerabild wird ein visueller Zustand bestimmt.</li>
+    <li>Dieser wird mit einem gewünschten visuellen Zustand verglichen.</li>
+    <li>Der resultierende Fehler bestimmt die nächste Roboterbewegung.</li>
+    <li>Nach der Bewegung wird erneut gemessen.</li>
+  </ol>
+  <p>Kurz: <strong>Messen → Fehler bestimmen → Bewegen → erneut messen</strong></p>
+</div>
+
+<h2 id="regelkreis">Visual Servoing als Regelkreis <span class="folie">F6–F9</span></h2>
+<p>Die grundlegende Regelungsstruktur bleibt gleich wie beim Standardregelkreis. Nur die Größen bekommen eine visuelle Bedeutung.</p>
+<table>
+  <thead><tr><th>Standardregelkreis</th><th>Visual Servoing</th></tr></thead>
+  <tbody>
+    <tr><td>Führungsgröße</td><td>gewünschter visueller Zustand $\mathbf s^*$</td></tr>
+    <tr><td>Regelfehler</td><td>visueller Fehler $\mathbf e$</td></tr>
+    <tr><td>Regler</td><td>Visual-Servoing-Regler</td></tr>
+    <tr><td>Stellgröße</td><td>Kamerageschwindigkeit $\mathbf v_c$</td></tr>
+    <tr><td>Strecke</td><td>Roboter + Kamera + Szene</td></tr>
+    <tr><td>Regelgröße</td><td>aktueller visueller Zustand $\mathbf s(t)$</td></tr>
+    <tr><td>Rückführung</td><td>Kamerabild</td></tr>
+  </tbody>
+</table>
+
+<h3 id="vs-regelkreis">Standardregelkreis und IBVS-Regelkreis <span class="folie">F7</span></h3>
+<p>Die Folie stellt den Standardregelkreis dem IBVS-Regelkreis gegenüber.</p>
+<ul>
+  <li><strong>Standardregelkreis:</strong> Führungsgröße $w(t)$, Regelfehler $e(t)$, Regler $G_R(s)$, Stellgröße $u(t)$, Störgröße $z(t)$, Strecke $G_S(s)$, Regelgröße $y(t)$, Messrauschen $\eta(t)$ in der Rückführung.</li>
+  <li><strong>IBVS-Regelkreis:</strong> Die gewünschten Merkmale $f^*$ werden mit den aktuellen Merkmalen $f$ verglichen. Der Block <em>IBVS control</em> berechnet daraus die Bewegung. Ein <em>joint controller</em> mit eigener Encoder-Rückführung bewegt den Roboter. Die <em>feature extraction</em> liefert aus dem Kamerabild wieder $f$.</li>
+</ul>
+<div class="box merk">
+  <div class="box-title">Größen im VS-Regelkreis <span class="anzahl">4</span></div>
+  <ol>
+    <li>Führungsgröße: gewünschte visuelle Merkmale $\mathbf s^*$</li>
+    <li>Regelgröße: aktuelle visuelle Merkmale $\mathbf s(t)$</li>
+    <li>Regelfehler: $\mathbf e(t) = \mathbf s(t) - \mathbf s^*$</li>
+    <li>Stellgröße: gewünschte Kamerageschwindigkeit $\mathbf v_c$</li>
+  </ol>
+</div>
+
+<div data-viz="k7-regelkreis" data-title="Der Regelkreis im Umlauf" data-badge="Animation">Ein Signal läuft durch den Kreis. Mit jedem Umlauf wird der Fehler kleiner. Ein Klick auf einen Block zeigt die Zuordnung Standardregelkreis zu Visual Servoing.</div>
+
+<h3 id="zustand">Was kann ein visueller Zustand sein? <span class="folie">F8</span></h3>
+<p>Der visuelle Zustand wird durch einen <strong>Merkmalsvektor</strong> $\mathbf s$ beschrieben. Die Wahl von $\mathbf s$ bestimmt wesentlich die Struktur des Verfahrens.</p>
+<div class="box merk">
+  <div class="box-title">Merkliste · mögliche visuelle Merkmale <span class="anzahl">5</span></div>
+  <ol>
+    <li>Bildpunkte $\mathbf s = (x_1\ y_1\ x_2\ y_2\ \dots)^T$</li>
+    <li>Linien, Konturen oder Flächen</li>
+    <li>Objektpose</li>
+    <li>Bildintensitäten</li>
+    <li>gelernte visuelle Features</li>
+  </ol>
+</div>
+
+<h3 id="fehler">Der visuelle Fehler <span class="folie">F7, F9</span></h3>
+<div class="box formel">
+  <div class="box-title">Formel</div>
+  $$\mathbf e(t) = \mathbf s(t) - \mathbf s^*, \qquad \text{Ziel: } \mathbf e(t) \to \mathbf 0$$
+  <ul class="symbole">
+    <li>$\mathbf s(t)$ aktueller visueller Zustand (Regelgröße)</li>
+    <li>$\mathbf s^*$ gewünschter visueller Zustand (Führungsgröße)</li>
+    <li>$\mathbf e$ visueller Regelfehler</li>
+  </ul>
+</div>
+
+<h2 id="fluss">Bewegung im Bild: optischer Fluss <span class="folie">F10–F12</span></h2>
+<p>Bewegt sich die Kamera oder ein Objekt, ändern sich die Positionen der Bildmerkmale über die Zeit. Ein Bildpunkt liegt zum Zeitpunkt $t$ bei $\mathbf s(t) = (x(t),\ y(t))^T$ und kurz später an einer neuen Position.</p>
+<div class="box def">
+  <div class="box-title">Definition</div>
+  <p>Der <strong>optische Fluss</strong> beschreibt die resultierende Bildbewegung $\dot{\mathbf s} = (\dot x,\ \dot y)^T$. Er beschreibt zunächst nur, wie sich Bildpunkte bewegen.</p>
+</div>
+<div class="box merk">
+  <div class="box-title">Ursachen des optischen Flusses <span class="anzahl">3</span></div>
+  <ol>
+    <li>Translation der Kamera</li>
+    <li>Rotation der Kamera</li>
+    <li>Bewegung des beobachteten Objekts</li>
+  </ol>
+  <p>Für Visual Servoing betrachten wir zunächst eine <strong>statische Szene</strong>. Die Bildbewegung entsteht dann allein aus der Bewegung der Kamera im 3D-Raum.</p>
+</div>
+<p>Die Kamera bewegt sich mit sechs Freiheitsgraden:</p>
+$$\mathbf v_c = (v_x\ \ v_y\ \ v_z\ \ \omega_x\ \ \omega_y\ \ \omega_z)^T$$
+<p><strong>Zentrale Frage:</strong> Wie hängt eine Bewegung der Kamera im 3D-Raum mit der beobachteten Bewegung im Bild zusammen? Diese Beziehung beschreibt die Bild-Jacobi-Matrix.</p>
+
+<h2 id="jacobian">Image Jacobian <span class="folie">F14–F19</span></h2>
+<div class="box def">
+  <div class="box-title">Definition</div>
+  <p>Die <strong>Bild-Jacobi-Matrix</strong> (Image Jacobian, auch <strong>Interaction Matrix</strong>) beschreibt <em>lokal</em> den Zusammenhang zwischen Kamerabewegung und Änderung der visuellen Merkmale.</p>
+  $$\dot{\mathbf s} = \mathbf L_s\, \mathbf v_c$$
+  <ul class="symbole">
+    <li>$\dot{\mathbf s}$ zeitliche Änderung der Bildmerkmale</li>
+    <li>$\mathbf L_s$ Image Jacobian / Interaction Matrix</li>
+    <li>$\mathbf v_c$ Kamerageschwindigkeit</li>
+  </ul>
+</div>
+
+<h3 id="laplace">Regelungstechnische Interpretation <span class="folie">F15</span></h3>
+<p>Für eine lokal konstante Image Jacobian gilt im Laplace-Bereich</p>
+$$\mathbf S(s) = \frac{1}{s}\,\mathbf L_s\, \mathbf V_c(s) \qquad\Rightarrow\qquad \mathbf G_S(s) = \frac{1}{s}\,\mathbf L_s$$
+<ul>
+  <li>$\mathbf G_S(s)$ ist die lokale Strecke zwischen Kamerageschwindigkeit und Bildmerkmalen.</li>
+  <li>$\mathbf L_s$ bildet die Kamerabewegung in den Bildraum ab.</li>
+  <li>$\frac{1}{s}$ integriert die Merkmalsgeschwindigkeit zur Merkmalsposition.</li>
+</ul>
+
+<h3 id="punkt">Image Jacobian für einen Bildpunkt <span class="folie">F16–F17</span></h3>
+<p>Ein 3D-Punkt $\mathbf P^c = (X\ Y\ Z)^T$ im Kamerasystem ergibt die normalisierten Bildkoordinaten $x = X/Z$ und $y = Y/Z$. Für seine Bildgeschwindigkeit gilt $(\dot x,\ \dot y)^T = \mathbf L_p\,\mathbf v_c$ mit</p>
+<div class="box formel">
+  <div class="box-title">Formel · Interaction Matrix eines Punktes</div>
+  $$\mathbf L_p = \begin{bmatrix} -\frac{1}{Z} & 0 & \frac{x}{Z} & xy & -(1+x^2) & y \\[4pt] 0 & -\frac{1}{Z} & \frac{y}{Z} & 1+y^2 & -xy & -x \end{bmatrix}$$
+  <ul class="symbole">
+    <li>Spalten gehören zu $v_x,\ v_y,\ v_z,\ \omega_x,\ \omega_y,\ \omega_z$</li>
+    <li>$x, y$ normalisierte Bildkoordinaten (nicht Pixel), $Z$ Tiefe des Punktes</li>
+  </ul>
+</div>
+<div class="box merk">
+  <div class="box-title">Eigenschaften von $\mathbf L_p$ <span class="anzahl">4</span></div>
+  <ol>
+    <li>Eine Kamerabewegung hat sechs Freiheitsgrade.</li>
+    <li>Ein Bildpunkt liefert zwei Messgrößen, $x$ und $y$. Deshalb hat $\mathbf L_p$ die Dimension $2\times 6$.</li>
+    <li>Die translatorischen Terme hängen teilweise von der Tiefe $Z$ ab.</li>
+    <li>Die rotatorischen Terme lassen sich direkt aus den Bildkoordinaten bestimmen.</li>
+  </ol>
+  <p>Kamerabewegung $\xrightarrow{\mathbf L_p}$ Bildpunktbewegung</p>
+</div>
+<div class="box hinweis">
+  <div class="box-title">Hinweis · Abbildung auf F16</div>
+  <p>Die Abbildung (Robot Academy, Corke) zeigt dieselbe Matrix in Pixelkoordinaten $(u, v)$ relativ zum Bildhauptpunkt. Dort steht $\hat f = f/\rho$ (Brennweite durch Pixelgröße). Erste Zeile:</p>
+  $$\dot u = \begin{bmatrix} -\frac{\hat f}{Z} & 0 & \frac{u}{Z} & \frac{uv}{\hat f} & -\frac{\hat f^2+u^2}{\hat f} & v \end{bmatrix}\mathbf v_c$$
+  <p>Mit $x = u/\hat f$ und $y = v/\hat f$ geht sie in $\mathbf L_p$ über. Die Folien rechnen mit normalisierten Koordinaten.</p>
+</div>
+
+<div data-viz="k7-fluss" data-title="Flussfeld ṡ = L_p · v_c">Jeder Pfeil zeigt, wie sich ein Bildpunkt bei der gewählten Kamerabewegung bewegt. Vorwärtsfahren ($v_z$) lässt das Bild aus der Mitte heraus wachsen. Drehen um die optische Achse ($\omega_z$) dreht das Bild. Mit »zwei Tiefen« sieht man: Translationen bewegen nahe Punkte stärker, Rotationen sind von $Z$ unabhängig. Ein Klick ins Bild zeigt $\mathbf L_p$ für diesen Punkt.</div>
+
+<div class="box rechnen">
+  <div class="box-title">So rechnet man · $\mathbf L_p$ und $\dot{\mathbf s}$ (eigenes Beispiel)</div>
+  <p>Gegeben: $x = 0{,}1$, $y = 0{,}2$, $Z = 2\,$m. Die Kamera fährt mit $v_z = 0{,}5\,$m/s vorwärts, alle anderen Komponenten sind null.</p>
+  <ol>
+    <li>Einträge einsetzen:
+      $$\mathbf L_p = \begin{bmatrix} -0{,}5 & 0 & 0{,}05 & 0{,}02 & -1{,}01 & 0{,}2 \\ 0 & -0{,}5 & 0{,}1 & 1{,}04 & -0{,}02 & -0{,}1 \end{bmatrix}$$</li>
+    <li>Nur die dritte Spalte wirkt, weil nur $v_z \neq 0$:
+      $$\dot x = \frac{x}{Z}\,v_z = 0{,}05 \cdot 0{,}5 = 0{,}025, \qquad \dot y = \frac{y}{Z}\,v_z = 0{,}1 \cdot 0{,}5 = 0{,}05$$</li>
+    <li>Deutung: Der Punkt wandert von der Bildmitte weg. Das Bild wächst beim Vorwärtsfahren.</li>
+  </ol>
+  <p>Zur Kontrolle: Reines $\omega_z$ ergibt $\dot x = y\,\omega_z$, $\dot y = -x\,\omega_z$, also eine Drehung um die Bildmitte, unabhängig von $Z$.</p>
+</div>
+
+<h3 id="regelgesetz">Vom Streckenmodell zum Regelgesetz <span class="folie">F18–F19</span></h3>
+<div class="box rechnen">
+  <div class="box-title">Herleitung · prüfungsrelevant</div>
+  <ol>
+    <li>Bekannt ist die lokale Beziehung $\dot{\mathbf s} = \mathbf L_s\,\mathbf v_c$.</li>
+    <li>Ziel ist ein exponentieller Abbau des Fehlers: $\dot{\mathbf e} = -\lambda\,\mathbf e$.</li>
+    <li>Für konstantes $\mathbf s^*$ gilt $\dot{\mathbf e} = \dot{\mathbf s}$, also $\mathbf L_s\,\mathbf v_c = -\lambda\,\mathbf e$.</li>
+    <li>Nach $\mathbf v_c$ auflösen mit der Pseudoinversen:
+      $$\boxed{\mathbf v_c = -\lambda\,\mathbf L_s^{+}\,\mathbf e}$$</li>
+  </ol>
+</div>
+<div class="box formel">
+  <div class="box-title">Visual-Servoing-Regelgesetz</div>
+  $$\mathbf v_c = -\lambda\,\mathbf L_s^{+}\,\mathbf e$$
+  <ul class="symbole">
+    <li>$\mathbf e$ aktueller visueller Regelfehler</li>
+    <li>$\lambda$ Verstärkung des Reglers, bestimmt wie aggressiv der Fehler reduziert wird</li>
+    <li>$\mathbf L_s^{+}$ Pseudoinverse des Image Jacobian, übersetzt den Fehler aus dem <strong>Bildraum</strong> in eine Bewegung im <strong>3D-Raum</strong></li>
+    <li>$\mathbf v_c$ gewünschte Kamerageschwindigkeit</li>
+  </ul>
+  <p>Bildfehler $\xrightarrow{-\lambda \mathbf L_s^{+}}$ Kamerageschwindigkeit</p>
+</div>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · nicht auf den Folien</div>
+  <ul>
+    <li>Bei $n$ Bildpunkten werden die $\mathbf L_p$ übereinander gestapelt. $\mathbf L_s$ hat dann die Dimension $2n \times 6$.</li>
+    <li>Für sechs Freiheitsgrade braucht man mindestens drei Punkte, weil $2n \ge 6$ sein muss.</li>
+    <li>Die Pseudoinverse ist nötig, weil $\mathbf L_s$ meist nicht quadratisch ist. Bei vollem Spaltenrang gilt $\mathbf L_s^{+} = (\mathbf L_s^T\mathbf L_s)^{-1}\mathbf L_s^T$.</li>
+  </ul>
+</div>
+
+<div data-viz="k7-exp" data-title="Exponentieller Fehlerabbau">Das Regelgesetz erzwingt $\dot{\mathbf e} = -\lambda \mathbf e$, also $\mathbf e(t) = \mathbf e_0\,e^{-\lambda t}$. Ein größeres $\lambda$ baut den Fehler schneller ab. Die Abtastung ist eine eigene Ergänzung: Ein realer Regler rechnet nur in festen Zeitschritten, und ein zu großes $\lambda\Delta t$ macht den Kreis instabil.</div>
+
+<h2 id="ibvs-pbvs">IBVS und PBVS <span class="folie">F21–F25</span></h2>
+
+<h3 id="ibvs">Image-Based Visual Servoing (IBVS) <span class="folie">F21–F22</span></h3>
+<ul>
+  <li>Allgemein gilt $\mathbf v_c = -\lambda\,\mathbf L_s^{+}\mathbf e$ mit $\mathbf e = \mathbf s - \mathbf s^*$.</li>
+  <li>Bei IBVS sind die <strong>Bildmerkmale direkt die Regelgrößen</strong>, z. B. $\mathbf s = (x_1\ y_1\ x_2\ y_2\ \dots)^T$.</li>
+  <li>$\mathbf s$ sind die Features im aktuellen Kamerabild, $\mathbf s^*$ die korrespondierenden Features im Zielbild. Über Feature Matching werden sie einander zugeordnet.</li>
+  <li>Der Regelfehler wird direkt aus den Feature-Korrespondenzen im Bildraum bestimmt.</li>
+</ul>
+<div class="box merk">
+  <div class="box-title">Trajektorie bei IBVS</div>
+  <ul>
+    <li>Der Regler reduziert direkt den Fehler zwischen aktuellen und gewünschten Bildmerkmalen.</li>
+    <li>Die Feature-Trajektorien im Bildraum werden unmittelbar durch die Regelung beeinflusst. Typisch sind einfache, gut kontrollierte Bahnen im Bild.</li>
+    <li>Die Kameratrajektorie im 3D-Raum kann dagegen gekrümmt oder wenig intuitiv sein.</li>
+  </ul>
+  <p><strong>IBVS kontrolliert primär das Verhalten im Bildraum.</strong></p>
+</div>
+
+<h3 id="pbvs">Position-Based Visual Servoing (PBVS) <span class="folie">F23–F24</span></h3>
+<p>Bei PBVS wird die aktuelle Pose bestimmt und mit der gewünschten Pose verglichen. Der Posefehler wird durch Translation und Rotation beschrieben.</p>
+<div class="box formel">
+  <div class="box-title">Formel · PBVS nach Chaumette und Hutchinson</div>
+  $$\mathbf e_p = \begin{pmatrix} {}^{c^*}\mathbf t_c \\ \theta\mathbf u \end{pmatrix}, \qquad \dot{\mathbf e}_p = \mathbf L_p\,\mathbf v_c, \qquad \mathbf L_p = \begin{bmatrix} \mathbf R & \mathbf 0 \\ \mathbf 0 & \mathbf L_{\theta u}\end{bmatrix}$$
+  $$\mathbf L_{\theta u} = \mathbf I_3 - \frac{\theta}{2}[\mathbf u]_\times + \left(1 - \frac{\operatorname{sinc}(\theta)}{\operatorname{sinc}^2(\theta/2)}\right)[\mathbf u]_\times^2$$
+  $$\boxed{\mathbf v_c = -\lambda\,\mathbf L_p^{-1}\,\mathbf e_p}$$
+  <ul class="symbole">
+    <li>${}^{c^*}\mathbf t_c$ Translation der aktuellen Kamera im System der Sollkamera</li>
+    <li>$\theta\mathbf u$ Rotationsfehler als Achse-Winkel, $\theta$ Winkel, $\mathbf u$ Drehachse</li>
+    <li>$\mathbf R$ Rotation zwischen aktueller Kamera und Sollkamera, $[\mathbf u]_\times$ Kreuzproduktmatrix von $\mathbf u$</li>
+    <li>$\mathbf L_p$ ist quadratisch ($6\times6$). Statt der Pseudoinversen steht deshalb die echte Inverse.</li>
+    <li>Achtung: Die Folien nennen auch die Matrix eines Bildpunktes (F16–F17) $\mathbf L_p$. Hier ist die $6\times6$-Matrix des Posefehlers gemeint.</li>
+  </ul>
+</div>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · vereinfachtes Gesetz</div>
+  <p>Weil $\mathbf L_{\theta u}\,\theta\mathbf u = \theta\mathbf u$ gilt, zerfällt das Gesetz in zwei unabhängige Teile:</p>
+  $$\mathbf v = -\lambda\,\mathbf R^T\,{}^{c^*}\mathbf t_c, \qquad \boldsymbol\omega = -\lambda\,\theta\mathbf u$$
+  <p>Translation und Rotation sind entkoppelt.</p>
+</div>
+<div class="box merk">
+  <div class="box-title">Trajektorie bei PBVS</div>
+  <ul>
+    <li>Der Regler minimiert direkt den translatorischen und rotatorischen Posefehler.</li>
+    <li>Für diese Parametrisierung sind Translation und Rotation weitgehend entkoppelt.</li>
+    <li>Bei idealer Pose-Schätzung folgt der Kameraursprung einer <strong>geraden Trajektorie</strong> zur Zielposition.</li>
+    <li>Die Bewegung der Features im Bild wird nicht direkt kontrolliert. <strong>Features können das Sichtfeld verlassen.</strong></li>
+  </ul>
+  <p><strong>PBVS regelt die Bewegung im 3D-Raum, nicht die Featuretrajektorie im Bild.</strong></p>
+</div>
+
+<div data-viz="k7-ibvs-pbvs" data-title="IBVS und PBVS im direkten Vergleich" data-badge="Simulation">Beide Regler starten in derselben Pose und sollen die vier nummerierten Punkte in die grünen Zielpositionen mit derselben Nummer bringen. Bei 90° liegen die Punkte anfangs auf fremden Zielen, jeder muss eine Vierteldrehung weiter. Bei 90° Drehung um die optische Achse fahren die IBVS-Punkte auf geraden Linien, dafür fährt die Kamera erst vom Objekt weg. PBVS fährt die Kamera auf einer Geraden ins Ziel, die Bildbahnen sind gekrümmt. Bei »stark geschwenkt und versetzt« bleibt IBVS im Bild, während PBVS-Merkmale für rund 0,7 s den Bildrand verlassen. Bei 160° fährt IBVS die Kamera bis auf 3 m zurück. Simulation mit $\lambda = 1$, ideale Pose und Tiefe.</div>
+
+<h3 id="vergleich">PBVS vs. IBVS <span class="folie">F25</span></h3>
+<table>
+  <thead><tr><th></th><th>PBVS</th><th>IBVS</th></tr></thead>
+  <tbody>
+    <tr><td>Regelgröße</td><td>3D-Pose</td><td>Bildmerkmale</td></tr>
+    <tr><td>Fehlerraum</td><td>kartesischer Raum</td><td>Bildraum</td></tr>
+    <tr><td>Pose Estimation</td><td>notwendig</td><td>nicht zwingend</td></tr>
+    <tr><td>Kalibrierung</td><td>wichtiger</td><td>oft toleranter</td></tr>
+    <tr><td>Trajektorie</td><td>intuitiver im Raum</td><td>besser im Bild kontrollierbar</td></tr>
+  </tbody>
+</table>
+
+<h2 id="gelernt">Gelernte Visual-Servoing-Methoden <span class="folie">F27–F30</span></h2>
+<div class="box merk">
+  <div class="box-title">Warum gelernte Methoden? <span class="anzahl">4</span></div>
+  <ol>
+    <li>Klassisches Visual Servoing benötigt geeignete Merkmale.</li>
+    <li>Merkmale können bei Beleuchtungsänderungen, Verdeckungen oder Texturarmut instabil sein.</li>
+    <li>Der Image Jacobian kann schwer exakt zu modellieren sein.</li>
+    <li>Gelernte Methoden können Teile der Pipeline ersetzen oder unterstützen.</li>
+  </ol>
+  <p>Bild → gelernte Repräsentation → Regelfehler oder Aktion</p>
+</div>
+<div class="box merk">
+  <div class="box-title">Was kann gelernt werden? <span class="anzahl">5</span></div>
+  <ol>
+    <li>robuste visuelle Merkmale</li>
+    <li>Korrespondenzen zwischen aktueller und gewünschter Ansicht</li>
+    <li>visueller Fehler in einem latenten Raum</li>
+    <li>Image Jacobian oder Bewegungsmodell</li>
+    <li>direkte Abbildung von Bildpaaren auf Roboterbewegungen: (aktuelles Bild, Zielbild) → Regelkommando</li>
+  </ol>
+</div>
+
+<h3 id="e2e">End-to-End Visual Servoing <span class="folie">F29</span></h3>
+<p>Klassisch: Features → $\mathbf e$ → $\mathbf L_s^{+}$ → $\mathbf v_c$. Bei End-to-End wird die Abbildung direkt gelernt:</p>
+$$(\mathbf I,\ \mathbf I^*) \xrightarrow{\ \text{CNN}\ } \mathbf v_c$$
+<p>Explizites Feature Matching und eine explizite Interaction Matrix sind nicht notwendig. Die klassische Pipeline wird durch eine gelernte Bild-zu-Geschwindigkeit-Abbildung ersetzt (Saxena et al.).</p>
+
+<h3 id="latent">Visual Servoing im gelernten Merkmalsraum <span class="folie">F30</span></h3>
+<p>Klassische Bildmerkmale werden durch eine gelernte latente Repräsentation ersetzt (Autoencoder, Felton et al.). Aktuelles und gewünschtes Bild gehen durch denselben Encoder $f_\theta$. Hier steht $\theta$ für die gelernten Netzparameter, nicht für einen Drehwinkel.</p>
+$$\mathbf z = f_\theta(\mathbf I),\qquad \mathbf z^* = f_\theta(\mathbf I^*)$$
+<p>Die Regelung erfolgt direkt im latenten Raum:</p>
+$$\mathbf e_z = \mathbf z - \mathbf z^*,\qquad \mathbf v_c = -\lambda\,\mathbf L_z^{+}\,\mathbf e_z$$
+<p>Keine explizite Feature-Detektion und kein Feature Matching nötig. <strong>Klassische VS-Regelung, aber mit gelernten Features.</strong></p>
+
+<h2 id="vit">Visual Servoing mit Vision Transformer <span class="folie">F32–F34</span></h2>
+<ul>
+  <li>Vortrainierte Vision Transformer wie <strong>DINO</strong> liefern semantisch aussagekräftige Patch-Features: $\mathbf F = f_\theta(\mathbf I)$, $\mathbf F^* = f_\theta(\mathbf I^*)$.</li>
+  <li>Korrespondenzen werden über die Ähnlichkeit der Feature-Vektoren bestimmt, z. B. mit <strong>Cosine Similarity</strong>.</li>
+  <li>Das Matching beruht auf semantischer Ähnlichkeit statt nur auf lokalem Aussehen (Auge ↔ Auge, Rad ↔ Rad).</li>
+  <li><strong>Zero-Shot Matching:</strong> keine aufgabenspezifischen Trainingsdaten notwendig.</li>
+</ul>
+<p><strong>ViT-VS</strong> (Scherl et al.) kombiniert vortrainierte ViT-Features mit klassischem IBVS. Beide Bilder gehen durch denselben ViT, die semantischen Korrespondenzen $\mathbf s \leftrightarrow \mathbf s^*$ gehen in das klassische Gesetz $\mathbf e = \mathbf s - \mathbf s^*$, $\mathbf v_c = -\lambda\mathbf L_s^{+}\mathbf e$. Nachtrainieren ist nicht notwendig. <strong>Klassisches IBVS, aber mit semantischen Foundation-Model-Features.</strong></p>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · Cosine Similarity</div>
+  $$\cos(\mathbf a, \mathbf b) = \frac{\mathbf a \cdot \mathbf b}{\lVert\mathbf a\rVert\,\lVert\mathbf b\rVert} \in [-1,\ 1]$$
+</div>
+
+<h3 id="einordnung">Einordnung für die Robotik <span class="folie">F34</span></h3>
+<ul>
+  <li><strong>IBVS</strong> eignet sich, wenn zuverlässige Bildmerkmale bzw. Korrespondenzen zum Zielbild verfügbar sind.</li>
+  <li><strong>PBVS</strong> ist attraktiv, wenn die relative Pose zuverlässig geschätzt werden kann und eine kontrollierte Bewegung im 3D-Raum wichtig ist.</li>
+  <li>Klassische Verfahren funktionieren besonders gut bei bekannten Objekten, stabiler Sichtbarkeit und begrenzten Erscheinungsänderungen.</li>
+  <li>Gelernte Merkmale erweitern Visual Servoing auf schwierigere Bildbedingungen, ohne die klassische Regelstruktur zwingend zu ersetzen.</li>
+  <li>Foundation-Model-Features ermöglichen semantische Korrespondenzen auch bei Perspektiv-, Erscheinungs- und Objektvariation.</li>
+</ul>
+<p>Entwicklung: geometrische Merkmale → gelernte Merkmale → semantische Merkmale.</p>
+
+<h2 id="zusammenfassung">Zusammenfassung <span class="folie">F35</span></h2>
+<ul>
+  <li>Visual Servoing nutzt visuelle Rückmeldung zur Roboterregelung.</li>
+  <li>Die Image Jacobian verbindet Bildänderungen mit Kamerabewegungen.</li>
+  <li>IBVS regelt direkt im Bildraum.</li>
+  <li>PBVS regelt auf Basis einer geschätzten 3D-Pose.</li>
+  <li>Gelernte Methoden können Merkmale, Fehler oder Regelgesetze ersetzen.</li>
+  <li>Vision Transformer ermöglichen generalisierendes Visual Servoing durch semantische Repräsentationen.</li>
+</ul>
+
+<h2 id="kurzfragen">Kurzfragen zum Kapitel</h2>
+<div class="kurzfrage">
+  <div class="q">Leite das Visual-Servoing-Regelgesetz her.</div>
+  <div class="reveal">Aus $\dot{\mathbf s} = \mathbf L_s\mathbf v_c$ und der Forderung $\dot{\mathbf e} = -\lambda\mathbf e$ folgt mit $\dot{\mathbf e} = \dot{\mathbf s}$ (konstantes $\mathbf s^*$) die Gleichung $\mathbf L_s\mathbf v_c = -\lambda\mathbf e$, also $\mathbf v_c = -\lambda\mathbf L_s^{+}\mathbf e$.</div>
+</div>
+<div class="kurzfrage">
+  <div class="q">Welche Dimension hat $\mathbf L_p$ und warum?</div>
+  <div class="reveal">$2\times6$. Ein Bildpunkt liefert zwei Messgrößen ($\dot x, \dot y$), die Kamerabewegung hat sechs Freiheitsgrade.</div>
+</div>
+<div class="kurzfrage">
+  <div class="q">Welche Terme von $\mathbf L_p$ hängen von der Tiefe ab?</div>
+  <div class="reveal">Die translatorischen Terme (Spalten zu $v_x, v_y, v_z$). Die rotatorischen Terme hängen nur von $x$ und $y$ ab.</div>
+</div>
+<div class="kurzfrage">
+  <div class="q">Nenne einen Nachteil von PBVS und einen von IBVS bezüglich der Trajektorie.</div>
+  <div class="reveal">PBVS: Die Bildbahnen sind nicht kontrolliert, Features können das Sichtfeld verlassen. IBVS: Die Kamerabahn im 3D-Raum kann gekrümmt oder wenig intuitiv sein.</div>
+</div>
+<p><a class="btn" href="../fragen.html#k7">Alle Fragen zu Kapitel 7 üben →</a></p>
+
+<div class="footer">Zusammenfassung von Foliensatz 7 (Neuberger, Pammer, Schwaiger, Seyser). Folienangaben beziehen sich auf die Nummer in der Fußzeile. Eigene Ergänzungen sind violett markiert.</div>
+</main>
+</div>
+<script src="../vendor/katex/katex.min.js"></script>
+<script src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script src="../assets/core.js"></script>
+<script src="../assets/viz/k7.js"></script>
+</body>
+</html>

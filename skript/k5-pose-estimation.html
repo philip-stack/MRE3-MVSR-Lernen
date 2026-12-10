@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>K5 Pose Estimation · MVSR Prüfung</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f7b8a'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='white'%3EM%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-page="skript" data-root="../" data-kapitel="5">
+<div class="page">
+<aside class="toc"></aside>
+<main>
+
+<div class="kicker">Kapitel 5 · Foliensatz 5</div>
+<h1>Pose Estimation</h1>
+<p class="lead">Wie wird aus Bildmerkmalen eine räumliche Objektpose? Bekannte 3D-Punkte eines Objekts werden ihren Bildpunkten zugeordnet. Aus diesen 2D–3D-Korrespondenzen berechnet PnP Rotation und Translation. RANSAC macht das robust gegen falsche Matches, ICP richtet Punktwolken aus, gelernte Verfahren generalisieren auf neue Objekte.</p>
+
+<h2 id="nutshell">Pose Estimation in a Nutshell <span class="folie">F3–F5</span></h2>
+<p>Aus den vorherigen Einheiten bekannt sind lokale Merkmale (z. B. SIFT und ORB), Feature Matching und 2D-Korrespondenzen im Bild.</p>
+<p><strong>Zentrale Frage:</strong> Wie wird aus Bildmerkmalen eine räumliche Objektpose? Ziel ist die Schätzung von Position und Orientierung eines Objekts relativ zur Kamera.</p>
+
+<h3 id="pipeline">Von Merkmalen zur Pose <span class="folie">F4</span></h3>
+<p class="no-math"><strong>Bild → Merkmale → Matching → Korrespondenzen → Pose</strong></p>
+<ul>
+  <li>Merkmale liefern zunächst nur Punkte im Bild.</li>
+  <li>Für eine Pose benötigt man räumliche Information.</li>
+  <li>Dafür werden 2D-Bildpunkte bekannten 3D-Objektpunkten zugeordnet.</li>
+  <li>Aus diesen 2D–3D-Korrespondenzen wird die Objektpose berechnet.</li>
+</ul>
+
+<h3 id="pose6d">Was ist eine 6D-Pose? <span class="folie">F5</span></h3>
+<div class="box def">
+  <div class="box-title">Definition</div>
+  <p>Eine <strong>Pose</strong> beschreibt die Lage eines Objekts im Raum. Sie besteht aus der <strong>Translation</strong> $x, y, z$ und der <strong>Rotation</strong> (Orientierung im Raum). Gemeinsam ergeben sich <strong>sechs Freiheitsgrade</strong>.</p>
+  $${}^{c}\mathbf T_o = \begin{bmatrix} \mathbf R & \mathbf t \\ \mathbf 0^T & 1 \end{bmatrix}$$
+  <ul class="symbole">
+    <li>${}^{c}\mathbf T_o$ Transformation vom Objekt- ins Kamerakoordinatensystem</li>
+    <li>$\mathbf R$ Rotation ($3\times3$), $\mathbf t$ Translation ($3\times1$)</li>
+  </ul>
+</div>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · warum sechs Freiheitsgrade</div>
+  <p>$\mathbf R$ hat neun Einträge, aber nur drei Freiheitsgrade. Die Bedingungen $\mathbf R^T\mathbf R = \mathbf I$ und $\det\mathbf R = 1$ binden die übrigen sechs. Mit den drei Komponenten von $\mathbf t$ ergeben sich $3 + 3 = 6$ Freiheitsgrade. Deshalb parametrisiert man die Rotation oft mit einem Rotationsvektor $\mathbf r$ (Achse mal Winkel), wie bei <code>rvec</code> in OpenCV.</p>
+</div>
+
+<h2 id="korrespondenzen">2D–3D-Korrespondenzen <span class="folie">F7</span></h2>
+<ul>
+  <li>Gegeben sind bekannte 3D-Punkte eines Objekts.</li>
+  <li>Im Kamerabild werden die zugehörigen 2D-Punkte erkannt.</li>
+  <li>Jeder 2D-Punkt muss dem richtigen 3D-Punkt zugeordnet werden.</li>
+</ul>
+$$\mathbf P_i \leftrightarrow \mathbf p_i$$
+<ul class="symbole">
+  <li>$\mathbf P_i$ bekannter 3D-Punkt am Objekt</li>
+  <li>$\mathbf p_i$ gemessener 2D-Punkt im Bild</li>
+  <li>Falsche Zuordnungen führen zu falscher Pose.</li>
+</ul>
+
+<h2 id="pnp">Perspective-n-Point <span class="folie">F8–F9</span></h2>
+<div class="box def">
+  <div class="box-title">Definition</div>
+  <p><strong>Perspective-n-Point (PnP)</strong> bestimmt die Pose aus 2D–3D-Korrespondenzen.</p>
+  $$\operatorname{PnP}(\mathbf P_i,\ \mathbf p_i,\ \mathbf K) \rightarrow \mathbf R,\ \mathbf t$$
+</div>
+<table>
+  <thead><tr><th>Gegeben</th><th>Gesucht</th></tr></thead>
+  <tbody>
+    <tr><td>3D-Punkte des Objekts</td><td>Rotation $\mathbf R$</td></tr>
+    <tr><td>zugehörige 2D-Bildpunkte</td><td>Translation $\mathbf t$</td></tr>
+    <tr><td>intrinsische Kameraparameter</td><td></td></tr>
+  </tbody>
+</table>
+
+<h3 id="optimierung">PnP als Optimierungsproblem <span class="folie">F9</span></h3>
+<ul>
+  <li>Eine mögliche Pose projiziert die bekannten 3D-Punkte in das Bild.</li>
+  <li>Die Projektion wird mit den gemessenen Bildpunkten verglichen.</li>
+  <li>Gesucht ist jene Pose, bei der der Projektionsfehler möglichst klein ist.</li>
+</ul>
+<div class="box formel">
+  <div class="box-title">Formel · PnP als Minimierung</div>
+  $$\hat{\mathbf p}_i = \pi(\mathbf K, \mathbf R, \mathbf t, \mathbf P_i), \qquad e_i = \lVert \mathbf p_i - \hat{\mathbf p}_i \rVert_2, \qquad \min_{\mathbf R, \mathbf t} \sum_i e_i^2$$
+  <ul class="symbole">
+    <li>$\pi$ Projektionsfunktion des Kameramodells</li>
+    <li>$\hat{\mathbf p}_i$ vorhergesagter (projizierter) Bildpunkt in px</li>
+    <li>$e_i$ Reprojektionsfehler des Punktes $i$ in px</li>
+  </ul>
+</div>
+
+<h2 id="rechenkette">PnP: Rechenkette <span class="folie">F10–F13</span></h2>
+$$\mathbf P_i \rightarrow \mathbf P_i^c \rightarrow \hat{\mathbf p}_i \rightarrow \mathbf e_i$$
+<ol>
+  <li>Ein 3D-Punkt wird zuerst in das Kamerakoordinatensystem transformiert.</li>
+  <li>Danach wird er mit dem Kameramodell in das Bild projiziert.</li>
+  <li>Die Projektion wird mit dem gemessenen Bildpunkt verglichen, $\mathbf e_i = \mathbf p_i - \hat{\mathbf p}_i$.</li>
+</ol>
+
+<h3 id="transformation">Transformation in das Kamerakoordinatensystem <span class="folie">F11</span></h3>
+<div class="box formel">
+  <div class="box-title">Formel</div>
+  $$\mathbf P_i^c = \mathbf R\,\mathbf P_i + \mathbf t, \qquad \mathbf P_i^c = \begin{bmatrix} X_i^c \\ Y_i^c \\ Z_i^c \end{bmatrix}$$
+  <ul class="symbole">
+    <li>$\mathbf P_i$ 3D-Punkt im Objektkoordinatensystem</li>
+    <li>$\mathbf P_i^c$ derselbe Punkt im Kamerakoordinatensystem</li>
+    <li>$\mathbf R, \mathbf t$ aktuelle Schätzung der Pose</li>
+  </ul>
+  <p>Die Pose bestimmt also, wo der bekannte Objektpunkt relativ zur Kamera liegt.</p>
+</div>
+
+<h3 id="projektion">Perspektivische Projektion <span class="folie">F12</span></h3>
+<div class="box formel">
+  <div class="box-title">Formel · Lochkameramodell</div>
+  $$\hat u_i = f_x \frac{X_i^c}{Z_i^c} + c_x, \qquad \hat v_i = f_y \frac{Y_i^c}{Z_i^c} + c_y, \qquad \hat{\mathbf p}_i = \begin{bmatrix} \hat u_i \\ \hat v_i \end{bmatrix}$$
+  <ul class="symbole">
+    <li>$f_x, f_y$ Brennweite in px, $c_x, c_y$ Hauptpunkt in px, alle aus der Kameramatrix $\mathbf K$</li>
+    <li>$X_i^c, Y_i^c, Z_i^c$ Punkt im Kamerasystem in m</li>
+  </ul>
+</div>
+<ul>
+  <li>Durch die Division durch $Z_i^c$ entsteht die perspektivische Projektion.</li>
+  <li>Nahe Punkte bewegen sich im Bild stärker als entfernte Punkte.</li>
+</ul>
+<div class="box hinweis">
+  <div class="box-title">Hinweis · Dach auf F12</div>
+  <p>F12 schreibt die beiden Projektionsgleichungen ohne Dach als $u_i$ und $v_i$. Darunter steht aber $\hat{\mathbf p}_i = (\hat u_i,\ \hat v_i)^T$. Gemeint ist die Projektion, also $\hat u_i$ und $\hat v_i$ wie auf F13 und F15. Ohne Dach bezeichnen $u_i, v_i$ den gemessenen Bildpunkt $\mathbf p_i$.</p>
+</div>
+
+<h3 id="reprojektion">Reprojektionsfehler <span class="folie">F13</span></h3>
+<p>Die Kamera misst einen Bildpunkt $\mathbf p_i$. Die aktuelle Pose erzeugt eine Projektion $\hat{\mathbf p}_i$. Der Unterschied ist der Reprojektionsfehler.</p>
+<div class="box formel">
+  <div class="box-title">Formel</div>
+  $$\mathbf e_i = \mathbf p_i - \hat{\mathbf p}_i = \begin{bmatrix} u_i - \hat u_i \\ v_i - \hat v_i \end{bmatrix}, \qquad E = \sum_i \lVert \mathbf e_i \rVert^2$$
+  <ul class="symbole">
+    <li>$\mathbf e_i$ Fehlervektor in px, $E$ Gesamtfehler in px²</li>
+  </ul>
+</div>
+<div class="box hinweis">
+  <div class="box-title">Hinweis · Notation auf den Folien</div>
+  <p>Auf F9 und F30 ist $e_i = \lVert\mathbf p_i - \hat{\mathbf p}_i\rVert_2$ ein <strong>Skalar</strong> (Länge des Fehlers). Auf F10, F13 und F19 ist $\mathbf e_i = \mathbf p_i - \hat{\mathbf p}_i$ ein <strong>Vektor</strong> mit zwei Komponenten. Beides meint dasselbe. Es gilt $e_i^2 = \lVert\mathbf e_i\rVert^2$, deshalb ist $E$ in beiden Schreibweisen gleich.</p>
+</div>
+
+<div class="box rechnen">
+  <div class="box-title">So rechnet man · Projektion und Reprojektionsfehler (eigenes Beispiel)</div>
+  <p>Gegeben: $f_x = f_y = 800\,$px, $c_x = 320\,$px, $c_y = 240\,$px. Objektpunkt $\mathbf P_i = (-0{,}05;\ -0{,}1;\ 0)^T\,$m. Die Pose ist eine Drehung um 90° um die $z$-Achse mit $\mathbf t = (0;\ 0;\ 2)^T\,$m. Gemessen wurde $\mathbf p_i = (363;\ 216)^T\,$px.</p>
+  <ol>
+    <li>Transformieren:
+      $$\mathbf R = \begin{bmatrix} 0 & -1 & 0 \\ 1 & 0 & 0 \\ 0 & 0 & 1 \end{bmatrix}, \quad \mathbf P_i^c = \mathbf R\mathbf P_i + \mathbf t = \begin{bmatrix} 0{,}1 \\ -0{,}05 \\ 0 \end{bmatrix} + \begin{bmatrix} 0 \\ 0 \\ 2 \end{bmatrix} = \begin{bmatrix} 0{,}1 \\ -0{,}05 \\ 2 \end{bmatrix}\,\text{m}$$</li>
+    <li>Projizieren:
+      $$\hat u = 800 \cdot \frac{0{,}1}{2} + 320 = 360\,\text{px}, \qquad \hat v = 800 \cdot \frac{-0{,}05}{2} + 240 = 220\,\text{px}$$</li>
+    <li>Fehler:
+      $$\mathbf e_i = \begin{bmatrix} 363 - 360 \\ 216 - 220 \end{bmatrix} = \begin{bmatrix} 3 \\ -4 \end{bmatrix}\text{px}, \qquad \lVert\mathbf e_i\rVert = \sqrt{9 + 16} = 5\,\text{px}, \qquad \lVert\mathbf e_i\rVert^2 = 25\,\text{px}^2$$</li>
+  </ol>
+  <p>Kontrolle: Bei doppelter Tiefe $Z = 4\,$m läge $\hat u$ nur noch 20 px statt 40 px rechts vom Hauptpunkt. Ferne Punkte bewegen sich im Bild weniger.</p>
+</div>
+
+<div data-viz="k5-reproj" data-title="Reprojektionsfehler live">Die grünen Ringe sind die gemessenen Bildpunkte $\mathbf p_i$ des Quaders in der wahren Pose (mit 0,4 px Rauschen). Die blauen Punkte sind die Projektionen $\hat{\mathbf p}_i$ mit der geschätzten Pose. Die roten Pfeile sind die Fehler $\mathbf e_i = \mathbf p_i - \hat{\mathbf p}_i$. Die Regler verändern die geschätzte Pose als Abweichung von der wahren Pose. Eine Drehung um $y_c$ verschiebt das Bild fast wie $t_x$. Ein Fehler in $t_z$ ändert vor allem die Größe. Ein Klick auf einen Punkt zeigt die Rechenkette.</div>
+
+<h2 id="lm">Iterative Lösung mit Levenberg-Marquardt <span class="folie">F14–F23</span></h2>
+
+<h3 id="lokal">Lokale Idee der Optimierung <span class="folie">F14</span></h3>
+<ul>
+  <li>Die aktuelle geschätzte Pose wird iterativ verbessert.</li>
+  <li>Deshalb wird eine kleine Poseänderung gesucht.</li>
+  <li>Diese Änderung soll den Reprojektionsfehler verkleinern.</li>
+</ul>
+$$\Delta\boldsymbol\xi = \begin{bmatrix} \Delta r_x & \Delta r_y & \Delta r_z & \Delta t_x & \Delta t_y & \Delta t_z \end{bmatrix}^T$$
+<p class="no-math">aktuelle Pose → kleines Update → bessere Pose</p>
+
+<h3 id="jpi">Ableitung der Projektion <span class="folie">F15–F16</span></h3>
+<p>Ausgangspunkt ist $\hat u = f_x \frac{X}{Z} + c_x$ und $\hat v = f_y \frac{Y}{Z} + c_y$. Gesucht ist die Ableitung des Bildpunktes nach dem 3D-Punkt im Kamerasystem.</p>
+<div class="box formel">
+  <div class="box-title">Formel · Projektions-Jacobian</div>
+  $$\mathbf J_\pi = \frac{\partial(\hat u, \hat v)}{\partial(X, Y, Z)} = \begin{bmatrix} \frac{f_x}{Z} & 0 & -\frac{f_x X}{Z^2} \\[4pt] 0 & \frac{f_y}{Z} & -\frac{f_y Y}{Z^2} \end{bmatrix}$$
+  <ul class="symbole">
+    <li>Dimension $2\times3$, Einheit px/m</li>
+    <li>$X, Y, Z$ sind die Koordinaten im Kamerasystem, also $\mathbf P^c$</li>
+  </ul>
+</div>
+<div class="box merk">
+  <div class="box-title">Intuition der Projektionsableitung <span class="anzahl">3</span></div>
+  <ol>
+    <li>Änderung in $X$ bewegt den Punkt horizontal im Bild.</li>
+    <li>Änderung in $Y$ bewegt den Punkt vertikal im Bild.</li>
+    <li>Änderung in $Z$ verändert die perspektivische Skalierung.</li>
+  </ol>
+  <p>$\delta\mathbf P^c \rightarrow \delta\hat{\mathbf p}$. Die Matrix beschreibt also, wie eine kleine 3D-Bewegung im Kameraraum den Bildpunkt verschiebt.</p>
+</div>
+
+<h3 id="pose-ableitung">Ableitung nach der Pose <span class="folie">F17</span></h3>
+<p>Eine kleine Poseänderung verändert den Punkt im Kamerakoordinatensystem:</p>
+<div class="box formel">
+  <div class="box-title">Formel</div>
+  $$\delta\mathbf P^c = -[\mathbf P^c]_\times\,\Delta\mathbf r + \Delta\mathbf t, \qquad [\mathbf P^c]_\times = \begin{bmatrix} 0 & -Z & Y \\ Z & 0 & -X \\ -Y & X & 0 \end{bmatrix}, \qquad \frac{\partial\mathbf P^c}{\partial\boldsymbol\xi} = \begin{bmatrix} -[\mathbf P^c]_\times & \mathbf I \end{bmatrix}$$
+  <ul class="symbole">
+    <li>$[\mathbf P^c]_\times$ Kreuzproduktmatrix, es gilt $[\mathbf P^c]_\times\mathbf a = \mathbf P^c \times \mathbf a$</li>
+    <li>$\frac{\partial\mathbf P^c}{\partial\boldsymbol\xi}$ hat die Dimension $3\times6$</li>
+  </ul>
+</div>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · woher das Minus kommt</div>
+  <p>Eine kleine Drehung ist näherungsweise $\Delta\mathbf R \approx \mathbf I + [\Delta\mathbf r]_\times$. Damit gilt $\Delta\mathbf R\,\mathbf P^c \approx \mathbf P^c + \Delta\mathbf r \times \mathbf P^c$. Wegen $\Delta\mathbf r \times \mathbf P^c = -\mathbf P^c \times \Delta\mathbf r = -[\mathbf P^c]_\times\Delta\mathbf r$ steht dort das Minus. Die Translation kommt einfach dazu.</p>
+</div>
+
+<h3 id="ji">Jacobian eines einzelnen Punktes <span class="folie">F18</span></h3>
+<div class="box formel">
+  <div class="box-title">Formel · Kettenregel</div>
+  $$\frac{\partial\hat{\mathbf p}_i}{\partial\boldsymbol\xi} = \frac{\partial\hat{\mathbf p}_i}{\partial\mathbf P_i^c}\,\frac{\partial\mathbf P_i^c}{\partial\boldsymbol\xi}, \qquad \mathbf J_i = \mathbf J_\pi \begin{bmatrix} -[\mathbf P_i^c]_\times & \mathbf I \end{bmatrix}, \qquad \mathbf J_i \in \mathbb R^{2\times6}$$
+  <p>Ein Punkt liefert also zwei Fehlerwerte und deren Abhängigkeit von sechs Poseparametern. Dimension: $(2\times3)\cdot(3\times6) = 2\times6$.</p>
+</div>
+
+<h3 id="jstack">Jacobian für alle Punkte <span class="folie">F19</span></h3>
+<p>Für $N$ Korrespondenzen werden alle Punkt-Jacobians untereinander gestapelt. Auch der Fehlervektor wird gestapelt.</p>
+$$\mathbf J = \begin{bmatrix} \mathbf J_1 \\ \vdots \\ \mathbf J_N \end{bmatrix} \in \mathbb R^{2N\times6}, \qquad \mathbf e = \begin{bmatrix} u_1 - \hat u_1 \\ v_1 - \hat v_1 \\ \vdots \\ u_N - \hat u_N \\ v_N - \hat v_N \end{bmatrix} \in \mathbb R^{2N}$$
+
+<div class="box rechnen">
+  <div class="box-title">So rechnet man · $\mathbf J_\pi$, Kreuzproduktmatrix und $\mathbf J_i$ (eigenes Beispiel)</div>
+  <p>Gegeben: $f_x = f_y = 800\,$px und $\mathbf P^c = (0{,}1;\ -0{,}05;\ 2)^T\,$m aus dem Beispiel oben.</p>
+  <ol>
+    <li>Projektions-Jacobian:
+      $$\frac{f_x}{Z} = \frac{800}{2} = 400, \quad -\frac{f_x X}{Z^2} = -\frac{800 \cdot 0{,}1}{4} = -20, \quad -\frac{f_y Y}{Z^2} = -\frac{800 \cdot (-0{,}05)}{4} = 10$$
+      $$\mathbf J_\pi = \begin{bmatrix} 400 & 0 & -20 \\ 0 & 400 & 10 \end{bmatrix}$$</li>
+    <li>Kreuzproduktmatrix und ihr Negatives:
+      $$[\mathbf P^c]_\times = \begin{bmatrix} 0 & -2 & -0{,}05 \\ 2 & 0 & -0{,}1 \\ 0{,}05 & 0{,}1 & 0 \end{bmatrix}, \qquad -[\mathbf P^c]_\times = \begin{bmatrix} 0 & 2 & 0{,}05 \\ -2 & 0 & 0{,}1 \\ -0{,}05 & -0{,}1 & 0 \end{bmatrix}$$</li>
+    <li>Rotationsteil $\mathbf J_\pi \cdot (-[\mathbf P^c]_\times)$, erste Zeile: $400\cdot(0;\ 2;\ 0{,}05) - 20\cdot(-0{,}05;\ -0{,}1;\ 0) = (1;\ 802;\ 20)$. Zweite Zeile: $400\cdot(-2;\ 0;\ 0{,}1) + 10\cdot(-0{,}05;\ -0{,}1;\ 0) = (-800{,}5;\ -1;\ 40)$.</li>
+    <li>Translationsteil ist $\mathbf J_\pi \cdot \mathbf I = \mathbf J_\pi$. Zusammen:
+      $$\mathbf J_i = \begin{bmatrix} 1 & 802 & 20 & 400 & 0 & -20 \\ -800{,}5 & -1 & 40 & 0 & 400 & 10 \end{bmatrix}$$</li>
+    <li>Dimensionen bei $N = 10$ Punkten: $\mathbf J \in \mathbb R^{20\times6}$, $\mathbf e \in \mathbb R^{20}$, $\mathbf J^T\mathbf J \in \mathbb R^{6\times6}$, $\mathbf J^T\mathbf e \in \mathbb R^{6}$.</li>
+  </ol>
+  <p>Deutung: Eine Drehung um $y$ um 0,01 rad verschiebt den Punkt um etwa $802 \cdot 0{,}01 \approx 8\,$px nach rechts. Eine Verschiebung $\Delta t_x = 1\,$cm verschiebt ihn um $400 \cdot 0{,}01 = 4\,$px.</p>
+</div>
+
+<h3 id="linearisierung">Linearisierung <span class="folie">F20</span></h3>
+<p>Die Projektion ist nichtlinear. Für eine kleine Poseänderung wird sie lokal angenähert. Damit wird aus dem nichtlinearen Problem lokal ein lineares Problem.</p>
+$$\hat{\mathbf p}(\boldsymbol\xi + \Delta\boldsymbol\xi) \approx \hat{\mathbf p}(\boldsymbol\xi) + \mathbf J\,\Delta\boldsymbol\xi \qquad\Rightarrow\qquad \mathbf e \approx \mathbf J\,\Delta\boldsymbol\xi$$
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · warum $\mathbf e \approx \mathbf J\Delta\boldsymbol\xi$</div>
+  <p>Gesucht ist ein Update, nach dem die Projektion die Messung trifft, also $\mathbf p = \hat{\mathbf p}(\boldsymbol\xi + \Delta\boldsymbol\xi) \approx \hat{\mathbf p}(\boldsymbol\xi) + \mathbf J\Delta\boldsymbol\xi$. Umgestellt ergibt das $\mathbf p - \hat{\mathbf p} = \mathbf e \approx \mathbf J\Delta\boldsymbol\xi$. Das System ist überbestimmt ($2N$ Gleichungen, 6 Unbekannte). Die Lösung im Sinne kleinster Quadrate erfüllt die Normalgleichung $\mathbf J^T\mathbf J\,\Delta\boldsymbol\xi = \mathbf J^T\mathbf e$. Das ist der Gauß-Newton-Schritt.</p>
+</div>
+
+<h3 id="lm-update">Levenberg-Marquardt-Update <span class="folie">F21</span></h3>
+<div class="box formel">
+  <div class="box-title">Formel · LM-Gleichungssystem</div>
+  $$\left(\mathbf J^T\mathbf J + \lambda\mathbf I\right)\Delta\boldsymbol\xi = \mathbf J^T\mathbf e, \qquad \boldsymbol\xi \leftarrow \boldsymbol\xi + \Delta\boldsymbol\xi$$
+  <ul class="symbole">
+    <li>$\mathbf J^T\mathbf J$ lokale Krümmungsinformation</li>
+    <li>$\mathbf J^T\mathbf e$ Richtung der Fehlerreduktion</li>
+    <li>$\lambda$ Dämpfung zur Stabilisierung</li>
+  </ul>
+</div>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · Rolle von $\lambda$</div>
+  <ul>
+    <li>$\lambda \to 0$ ergibt den Gauß-Newton-Schritt. Er ist nahe am Minimum sehr schnell, kann bei schlechtem Start aber überschießen.</li>
+    <li>Großes $\lambda$ ergibt $\Delta\boldsymbol\xi \approx \frac{1}{\lambda}\mathbf J^T\mathbf e$. Das ist ein kleiner Schritt in Richtung des negativen Gradienten von $E$. Er ist stabil, aber langsam.</li>
+    <li>Praktische LM-Implementierungen passen $\lambda$ an. Sinkt $E$, wird $\lambda$ kleiner. Steigt $E$, wird der Schritt verworfen und $\lambda$ größer.</li>
+  </ul>
+</div>
+
+<h3 id="pose-update">Pose-Update <span class="folie">F22</span></h3>
+<div class="box formel">
+  <div class="box-title">Formel</div>
+  $$\Delta\boldsymbol\xi = \begin{bmatrix} \Delta\mathbf r \\ \Delta\mathbf t \end{bmatrix}, \qquad \Delta\mathbf R = \operatorname{Rodrigues}(\Delta\mathbf r), \qquad \mathbf R_{neu} = \Delta\mathbf R\,\mathbf R, \qquad \mathbf t_{neu} = \Delta\mathbf R\,\mathbf t + \Delta\mathbf t$$
+  <ul class="symbole">
+    <li>Aus $\Delta\mathbf r$ wird eine kleine Rotationsmatrix gebildet. Dann wird die Pose aktualisiert.</li>
+  </ul>
+</div>
+<div class="box hinweis">
+  <div class="box-title">Hinweis · additive Schreibweise auf F21</div>
+  <p>F21 schreibt $\boldsymbol\xi \leftarrow \boldsymbol\xi + \Delta\boldsymbol\xi$. Tatsächlich wird die Rotation nicht addiert, sondern wie auf F22 multiplikativ über $\Delta\mathbf R\,\mathbf R$ verknüpft. Die Addition ist nur symbolisch gemeint.</p>
+</div>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · Rodrigues-Formel</div>
+  <p>Mit $\theta = \lVert\Delta\mathbf r\rVert$ und der Drehachse $\mathbf k = \Delta\mathbf r/\theta$ gilt</p>
+  $$\Delta\mathbf R = \mathbf I + \sin\theta\,[\mathbf k]_\times + (1 - \cos\theta)\,[\mathbf k]_\times^2$$
+  <p>Der Rotationsvektor $\mathbf r$ ist genau das <code>rvec</code> aus OpenCV. <code>cv::Rodrigues</code> rechnet zwischen Vektor und Matrix um.</p>
+</div>
+
+<h3 id="ablauf">Iterativer Ablauf <span class="folie">F23</span></h3>
+<div class="box merk">
+  <div class="box-title">Ablauf · iteratives PnP <span class="anzahl">6</span></div>
+  <ol>
+    <li>3D-Punkte mit aktueller Pose transformieren</li>
+    <li>Punkte in das Bild projizieren</li>
+    <li>Reprojektionsfehler berechnen</li>
+    <li>Jacobian berechnen</li>
+    <li>LM-Update bestimmen</li>
+    <li>Pose aktualisieren</li>
+  </ol>
+  <p>$\mathbf R, \mathbf t \rightarrow \hat{\mathbf p}_i \rightarrow \mathbf e_i \rightarrow \mathbf J \rightarrow \Delta\boldsymbol\xi \rightarrow \mathbf R_{neu}, \mathbf t_{neu}$. Der Vorgang wird wiederholt, bis der Reprojektionsfehler kaum noch kleiner wird.</p>
+</div>
+
+<div data-viz="k5-lm" data-title="PnP mit Levenberg-Marquardt Schritt für Schritt" data-badge="Simulation">Echte LM-Iteration auf dem Quader mit acht Korrespondenzen. Pro Schritt laufen alle sechs Punkte des Ablaufs von F23. Bei »stark gestört« und $\lambda = 1$ (nahe Gauß-Newton) steigt $E$ im ersten Schritt sogar an, danach konvergiert es schnell. Mit $\lambda = 10^5$ fällt $E$ gleichmäßig. Ab $\lambda = 10^6$ sind die Schritte so klein, dass bei »stark gestört« nach 40 Iterationen noch rund 5° fehlen. Wegen 0,5 px Messrauschen endet $E$ bei etwa 3,9 px² und nicht bei null.</div>
+
+<h3 id="opencv">PnP in OpenCV <span class="folie">F24</span></h3>
+<div class="cols-2">
+<pre><code>// C++
+bool success = cv::solvePnP(
+    objectPoints,
+    imagePoints,
+    cameraMatrix,
+    distCoeffs,
+    rvec,
+    tvec
+);</code></pre>
+<pre><code># Python
+success, rvec, tvec = \
+    cv2.solvePnP(
+        object_points,
+        image_points,
+        camera_matrix,
+        dist_coeffs
+    )</code></pre>
+</div>
+<ul>
+  <li><code>rvec</code> geschätzter Rotationsvektor</li>
+  <li><code>tvec</code> geschätzter Translationsvektor</li>
+  <li><code>cameraMatrix</code> intrinsische Kameramatrix</li>
+</ul>
+
+<h2 id="robust">Robuste Pose Estimation <span class="folie">F26–F31</span></h2>
+
+<h3 id="warum-robust">Warum Robustheit notwendig ist <span class="folie">F26</span></h3>
+<p>Für die Pose-Schätzung werden Korrespondenzen $\mathbf P_i^{3D} \longleftrightarrow \mathbf p_i^{2D}$ zwischen bekannten 3D-Punkten des Objekts und 2D-Bildpunkten benötigt.</p>
+<div class="box def">
+  <div class="box-title">Definition</div>
+  <p><strong>Inlier</strong> Die Korrespondenz beschreibt tatsächlich denselben Punkt am Objekt.</p>
+  <p><strong>Outlier</strong> Fehlerhafte Zuordnung zwischen 3D- und 2D-Punkt.</p>
+</div>
+<p>Klassische PnP-Verfahren verwenden zunächst alle Korrespondenzen. Bereits wenige starke Outlier können dadurch die geschätzte Pose deutlich verfälschen.</p>
+<div class="box merk">
+  <div class="box-title">Typische Ursachen für Outlier <span class="anzahl">3</span></div>
+  <ol>
+    <li>ähnliche, symmetrische oder texturarme Bildstrukturen</li>
+    <li>Verdeckungen und unvollständig sichtbare Objekte</li>
+    <li>Rauschen, Bewegungsunschärfe und ungenaue Feature-Lokalisierung</li>
+  </ol>
+</div>
+
+<h3 id="ransac">RANSAC · Grundidee <span class="folie">F27</span></h3>
+<div class="box def">
+  <div class="box-title">Definition</div>
+  <p><strong>RANSAC</strong> (<em>Random Sample Consensus</em>) sucht ein Modell, das von möglichst vielen Messungen unterstützt wird.</p>
+</div>
+<div class="box merk">
+  <div class="box-title">RANSAC für die Pose-Schätzung <span class="anzahl">5</span></div>
+  <ol>
+    <li>Zufällige Auswahl einer kleinen Teilmenge der 2D–3D-Korrespondenzen.</li>
+    <li>Berechnung einer Pose-Hypothese $(\mathbf R, \mathbf t)$ mit einem PnP-Verfahren.</li>
+    <li>Projektion aller bekannten 3D-Punkte mit dieser Pose in das Bild.</li>
+    <li>Vergleich der projizierten Punkte mit den gemessenen Bildpunkten.</li>
+    <li>Korrespondenzen mit kleinem Reprojektionsfehler werden als Inlier gewertet.</li>
+  </ol>
+  <p class="no-math">Korrespondenzen → Pose-Hypothese → Reprojektion → Inlier-Set</p>
+</div>
+
+<h3 id="ransac-beste">RANSAC · Auswahl der besten Pose <span class="folie">F28</span></h3>
+<p>Der Vorgang wird für viele zufällig gewählte Teilmengen wiederholt. So entstehen Hypothesen $H_1, H_2, H_3, \dots, H_K$ mit $H_k = (\mathbf R_k, \mathbf t_k)$. Für jede Hypothese wird die Zahl der Inlier bestimmt.</p>
+<div class="box formel">
+  <div class="box-title">Formel · Konsens einer Hypothese</div>
+  $$N_{\text{inlier}} = \sum_i \mathbf 1\left(e_i \lt e_{\max}\right)$$
+  <ul class="symbole">
+    <li>$\mathbf 1(\cdot)$ Indikatorfunktion, 1 wenn die Bedingung erfüllt ist, sonst 0</li>
+    <li>$e_i$ Reprojektionsfehler der Korrespondenz $i$ unter der Hypothese, $e_{\max}$ Schwelle in px</li>
+  </ul>
+</div>
+<ul>
+  <li>Hypothesen mit vielen Outliern erhalten nur wenige Inlier.</li>
+  <li>Eine geometrisch plausible Pose wird von vielen Korrespondenzen unterstützt.</li>
+  <li>Die Hypothese mit dem größten Konsens wird ausgewählt.</li>
+  <li>Anschließend kann die Pose mit allen gefundenen Inliern erneut berechnet werden.</li>
+</ul>
+
+<div data-viz="k5-ransac" data-title="RANSAC-Prinzip an einer Geraden" data-badge="Animation">Illustration des RANSAC-Prinzips an der einfachsten Aufgabe, einer Geraden durch Punkte. Die minimale Stichprobe sind hier zwei Punkte statt mehrerer 2D–3D-Korrespondenzen. Jede Iteration zieht zwei Punkte (rote Ringe), bildet daraus eine Hypothese und zählt die Punkte im Band $\pm e_{\max}$. Die Hypothese mit dem größten Konsens bleibt. Am Ende wird mit allen Inliern neu geschätzt. Die gestrichelte Gerade nutzt alle Punkte ohne RANSAC und wird von den Ausreißern verzogen.</div>
+
+<h3 id="ransac-opencv">PnP mit RANSAC in OpenCV <span class="folie">F29</span></h3>
+<pre><code>cv::solvePnPRansac(
+    objectPoints,
+    imagePoints,
+    cameraMatrix,
+    distCoeffs,
+    rvec,
+    tvec,
+    false,
+    iterationsCount,
+    reprojectionError,
+    confidence,
+    inliers
+);</code></pre>
+<p><code>objectPoints</code> sind die 3D-Punkte, <code>imagePoints</code> die 2D-Bildpunkte, <code>rvec</code> und <code>tvec</code> die geschätzte Pose.</p>
+<div class="box merk">
+  <div class="box-title">Wichtige RANSAC-Parameter <span class="anzahl">4</span></div>
+  <ol>
+    <li><code>iterationsCount</code> Anzahl getesteter Hypothesen</li>
+    <li><code>reprojectionError</code> maximaler Fehler eines Inliers</li>
+    <li><code>confidence</code> gewünschte Zuverlässigkeit</li>
+    <li><code>inliers</code> unterstützende Korrespondenzen</li>
+  </ol>
+</div>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · das unbenannte <code>false</code></div>
+  <p>Der Parameter <code>false</code> heißt in OpenCV <code>useExtrinsicGuess</code>. Mit <code>true</code> dienen die übergebenen <code>rvec</code> und <code>tvec</code> als Startwert. Die Standardwerte in OpenCV sind 100 Iterationen, 8 px Reprojektionsfehler und 0,99 Konfidenz.</p>
+</div>
+
+<h3 id="ransac-klass">Reprojektionsfehler und Klassifikation <span class="folie">F30</span></h3>
+<p>Für eine geschätzte Pose wird jeder bekannte 3D-Punkt erneut in das Bild projiziert, $\mathbf P_i^{3D} \xrightarrow{\ \mathbf R, \mathbf t, \mathbf K\ } \hat{\mathbf p}_i$.</p>
+$$e_i = \lVert\mathbf p_i - \hat{\mathbf p}_i\rVert_2, \qquad \text{Klassifikation} = \begin{cases} \text{Inlier}, & e_i \lt e_{\max} \\ \text{Outlier}, & e_i \ge e_{\max} \end{cases}$$
+<p>Dabei ist $\mathbf p_i$ der gemessene Bildpunkt und $\hat{\mathbf p}_i$ der aus der Pose vorhergesagte Bildpunkt.</p>
+
+<h3 id="guete">Gütebewertung der geschätzten Pose <span class="folie">F31</span></h3>
+<p>Nach RANSAC sollte die finale Pose zusätzlich überprüft werden.</p>
+<div class="box formel">
+  <div class="box-title">Formel · mittlerer Reprojektionsfehler der Inlier</div>
+  $$e_{\text{mean}} = \frac{1}{N_{\text{inlier}}} \sum_{i \in \mathcal I} \lVert\mathbf p_i - \hat{\mathbf p}_i\rVert_2$$
+  <ul class="symbole">
+    <li>$\mathcal I$ Menge der Inlier, $N_{\text{inlier}} = |\mathcal I|$</li>
+  </ul>
+</div>
+<div class="box merk">
+  <div class="box-title">Sinnvolle Qualitätsmerkmale <span class="anzahl">4</span></div>
+  <ol>
+    <li><strong>Anzahl der Inlier</strong></li>
+    <li><strong>Inlier-Anteil</strong></li>
+    <li><strong>mittlerer Reprojektionsfehler</strong></li>
+    <li>geometrische Plausibilität der resultierenden Pose</li>
+  </ol>
+</div>
+<table>
+  <thead><tr><th>Beobachtung</th><th>Interpretation</th></tr></thead>
+  <tbody>
+    <tr><td>viele Inlier + kleiner Fehler</td><td>hohe geometrische Konsistenz</td></tr>
+    <tr><td>wenige Inlier</td><td>Pose möglicherweise nicht zuverlässig</td></tr>
+    <tr><td>großer Fehler</td><td>schlechte Matches, Kalibrierungsfehler oder falsche Pose</td></tr>
+  </tbody>
+</table>
+
+<div class="box rechnen">
+  <div class="box-title">So rechnet man · Inlier, Inlier-Anteil und $e_{\text{mean}}$ (eigenes Beispiel)</div>
+  <p>Gegeben: zehn Korrespondenzen mit den Reprojektionsfehlern $e_i$ in px: $0{,}8$; $1{,}5$; $0{,}4$; $12{,}0$; $2{,}1$; $0{,}9$; $25{,}3$; $1{,}2$; $3{,}5$; $0{,}6$ und die Schwelle $e_{\max} = 3\,$px.</p>
+  <ol>
+    <li>Klassifizieren mit $e_i \lt 3$: Inlier sind 0,8, 1,5, 0,4, 2,1, 0,9, 1,2 und 0,6. Outlier sind 12,0, 25,3 und 3,5 (wegen $3{,}5 \ge 3$).</li>
+    <li>$N_{\text{inlier}} = 7$.</li>
+    <li>Inlier-Anteil $= 7/10 = 70\,\%$.</li>
+    <li>$e_{\text{mean}} = \frac{0{,}8 + 1{,}5 + 0{,}4 + 2{,}1 + 0{,}9 + 1{,}2 + 0{,}6}{7} = \frac{7{,}5}{7} \approx 1{,}07\,$px.</li>
+  </ol>
+  <p>Deutung: viele Inlier und kleiner Fehler, also hohe geometrische Konsistenz. Die drei Outlier fließen nicht in $e_{\text{mean}}$ ein.</p>
+</div>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · wie viele Iterationen braucht RANSAC?</div>
+  <p>Die Folien nennen keine Formel. Üblich ist folgende Abschätzung. Ist $w$ der Inlier-Anteil und $s$ die Stichprobengröße, dann ist eine Stichprobe mit Wahrscheinlichkeit $w^s$ ausreißerfrei. Für die Erfolgswahrscheinlichkeit $p$ braucht man</p>
+  $$K \ge \frac{\ln(1 - p)}{\ln(1 - w^s)}$$
+  <p>Beispiel: $p = 0{,}99$, $w = 0{,}7$, $s = 4$ ergibt $w^s = 0{,}2401$ und $K \ge \frac{\ln 0{,}01}{\ln 0{,}7599} \approx 16{,}8$, also 17 Iterationen. Bei $w = 0{,}5$ sind es schon 72. Genau dafür ist <code>confidence</code> in OpenCV da.</p>
+</div>
+
+<h2 id="icp">Iterative Closest Point <span class="folie">F32–F39</span></h2>
+<div class="box def">
+  <div class="box-title">Definition</div>
+  <p><strong>ICP</strong> richtet zwei Punktwolken oder ein Modell und eine Punktwolke aneinander aus. Eine Punktwolke dient als Referenz. Die andere Punktwolke wird iterativ transformiert.</p>
+  $$\mathcal P \rightarrow \mathcal Q$$
+  <ul class="symbole">
+    <li>$\mathcal P$ bewegte Punktwolke</li>
+    <li>$\mathcal Q$ Zielpunktwolke</li>
+    <li>gesucht sind $\mathbf R, \mathbf t$</li>
+  </ul>
+</div>
+
+<h3 id="icp-idee">ICP Grundidee <span class="folie">F33</span></h3>
+<div class="box merk">
+  <div class="box-title">Grundidee <span class="anzahl">4</span></div>
+  <ol>
+    <li>Finde zu jedem Punkt den nächsten Punkt in der Zielpunktwolke.</li>
+    <li>Schätze die Transformation zwischen diesen Punktpaaren.</li>
+    <li>Wende die Transformation auf die bewegte Punktwolke an.</li>
+    <li>Wiederhole den Vorgang.</li>
+  </ol>
+  <p>$\mathbf p_i \leftrightarrow \mathbf q_i$, $\quad \mathbf p_i' = \mathbf R\mathbf p_i + \mathbf t$</p>
+</div>
+
+<h3 id="icp-opt">ICP als Optimierungsproblem <span class="folie">F34</span></h3>
+<p>Für jeden Punkt $\mathbf p_i$ wird ein nächster Punkt $\mathbf q_i$ gesucht. Die Transformation soll diese Punktpaare möglichst gut zur Deckung bringen.</p>
+<div class="box formel">
+  <div class="box-title">Formel · Zielfunktion</div>
+  $$\min_{\mathbf R, \mathbf t} \sum_i \left\lVert \mathbf q_i - (\mathbf R\mathbf p_i + \mathbf t) \right\rVert^2$$
+  <ul class="symbole">
+    <li>Der Fehler ist der Abstand zwischen korrespondierenden Punkten.</li>
+    <li>Nach jeder Iteration werden die Korrespondenzen neu bestimmt.</li>
+  </ul>
+</div>
+
+<h3 id="icp-iterativ">Warum iterativ? <span class="folie">F35</span></h3>
+<div class="box merk">
+  <div class="box-title">Begründung <span class="anzahl">3</span></div>
+  <ol>
+    <li>Die richtigen Korrespondenzen sind am Anfang unbekannt.</li>
+    <li>Mit einer schlechten Startpose sind die nächsten Nachbarn oft noch ungenau.</li>
+    <li>Nach jeder Verbesserung der Pose werden die Zuordnungen besser.</li>
+  </ol>
+  <p class="no-math">Pose → Korrespondenzen → neue Pose → bessere Korrespondenzen</p>
+</div>
+
+<h3 id="icp-varianten">Point-to-Point und Point-to-Plane <span class="folie">F36–F37</span></h3>
+<table>
+  <thead><tr><th></th><th>Point-to-Point <span class="folie">F36</span></th><th>Point-to-Plane <span class="folie">F37</span></th></tr></thead>
+  <tbody>
+    <tr><td>Fehler</td><td>$e_i = \lVert\mathbf q_i - (\mathbf R\mathbf p_i + \mathbf t)\rVert$</td><td>$e_i = \mathbf n_i^T\left(\mathbf q_i - (\mathbf R\mathbf p_i + \mathbf t)\right)$</td></tr>
+    <tr><td>Gesamtfehler</td><td>$E = \sum_i e_i^2$</td><td>$E = \sum_i e_i^2$ (eigene Ergänzung, auf F37 nicht angegeben)</td></tr>
+    <tr><td>misst</td><td>Punkt-zu-Punkt-Abstände</td><td>Abstand entlang der Oberflächennormalen, also senkrecht zur Oberfläche</td></tr>
+    <tr><td>Eigenschaften</td><td>die einfachste Variante, einfach zu implementieren, kann langsam konvergieren</td><td>wird häufig verwendet, konvergiert oft schneller als Point-to-Point ICP</td></tr>
+  </tbody>
+</table>
+<p>$\mathbf n_i$ ist die Normale am Zielpunkt $\mathbf q_i$.</p>
+
+<div class="box rechnen">
+  <div class="box-title">So rechnet man · Point-to-Point und Point-to-Plane (eigenes Beispiel)</div>
+  <p>Gegeben in 2D: transformierter Punkt $\mathbf R\mathbf p_i + \mathbf t = (1{,}0;\ 0{,}2)^T$, nächster Zielpunkt $\mathbf q_i = (1{,}3;\ 0{,}0)^T$ auf einer waagrechten Fläche mit Normale $\mathbf n_i = (0;\ 1)^T$.</p>
+  <ol>
+    <li>Differenz: $\mathbf q_i - (\mathbf R\mathbf p_i + \mathbf t) = (0{,}3;\ -0{,}2)^T$.</li>
+    <li>Point-to-Point: $e_i = \sqrt{0{,}3^2 + 0{,}2^2} = \sqrt{0{,}13} \approx 0{,}361$, also $e_i^2 = 0{,}13$.</li>
+    <li>Point-to-Plane: $e_i = (0;\ 1)\cdot(0{,}3;\ -0{,}2)^T = -0{,}2$, also $e_i^2 = 0{,}04$.</li>
+  </ol>
+  <p>Deutung: Der Versatz von 0,3 entlang der Fläche zählt bei Point-to-Plane nicht. Der Punkt darf auf der Oberfläche gleiten. Bestraft wird nur der Abstand senkrecht zur Fläche. Das ist sinnvoll, weil der nächste Nachbar auf einer Fläche meist nicht der wirklich korrespondierende Punkt ist.</p>
+</div>
+
+<h3 id="icp-ablauf">ICP Ablauf <span class="folie">F38</span></h3>
+<div class="box merk">
+  <div class="box-title">Ablauf · ICP <span class="anzahl">6</span></div>
+  <ol>
+    <li>Initiale Pose wählen</li>
+    <li>Punkte transformieren</li>
+    <li>nächste Nachbarn suchen</li>
+    <li>Fehlerfunktion aufstellen</li>
+    <li>beste Transformation bestimmen</li>
+    <li>Abbruch bei kleiner Änderung</li>
+  </ol>
+  <p>$\mathbf R, \mathbf t \rightarrow$ transformieren $\rightarrow$ matchen $\rightarrow$ optimieren $\rightarrow \mathbf R_{neu}, \mathbf t_{neu}$</p>
+</div>
+
+<h3 id="icp-grenzen">Grenzen von ICP <span class="folie">F39</span></h3>
+<ul>
+  <li>ICP benötigt eine gute Initialpose.</li>
+  <li>Bei schlechter Initialisierung kann es in ein falsches Minimum laufen.</li>
+  <li>Ausreißer und Teilüberlappungen können die Registrierung verschlechtern.</li>
+</ul>
+<div class="box merk">
+  <div class="box-title">Typische Verbesserungen <span class="anzahl">4</span></div>
+  <ol>
+    <li>Distanzschwelle für Korrespondenzen</li>
+    <li>robuste Fehlerfunktionen</li>
+    <li>Downsampling</li>
+    <li>Normaleninformation</li>
+  </ol>
+</div>
+
+<div data-viz="k5-icp" data-title="ICP in 2D, Point-to-Point gegen Point-to-Plane" data-badge="Simulation">Ein Profil (grün) ist das Modell $\mathcal Q$. Die bewegte Wolke $\mathcal P$ (blau) ist dasselbe Profil, anders abgetastet, verrauscht und verschoben. Beide Varianten laufen von derselben Initialpose. Point-to-Point löst jeden Schritt geschlossen über Schwerpunkte und Kreuzkovarianz. Point-to-Plane linearisiert die Rotation und löst ein kleines Ausgleichsproblem mit den Normalen. Bei »mittlere Initialpose« braucht Point-to-Point rund 20 Iterationen, Point-to-Plane nur 5. Bei »schlechte Initialpose« laufen beide in ein falsches Minimum und bleiben um rund 170° verdreht.</div>
+
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · geschlossene Lösung für Point-to-Point</div>
+  <p>Bei festen Paaren hat das Point-to-Point-Problem eine geschlossene Lösung (Kabsch bzw. Umeyama). Man zieht die Schwerpunkte $\bar{\mathbf p}$ und $\bar{\mathbf q}$ ab und bildet $\mathbf H = \sum_i (\mathbf p_i - \bar{\mathbf p})(\mathbf q_i - \bar{\mathbf q})^T$. Mit der SVD $\mathbf H = \mathbf U\mathbf S\mathbf V^T$ folgt $\mathbf R = \mathbf V\mathbf U^T$ und $\mathbf t = \bar{\mathbf q} - \mathbf R\bar{\mathbf p}$. Point-to-Plane hat keine geschlossene Lösung. Man linearisiert die Rotation für kleine Winkel und löst ein lineares Ausgleichsproblem.</p>
+</div>
+
+<h2 id="gelernt">Gelernte Pose Estimation <span class="folie">F41–F43</span></h2>
+<p>Klassische Pipeline: <strong>Merkmale → Korrespondenzen → PnP → Pose</strong>. Gelernte Verfahren ersetzen oder unterstützen Teile dieser Pipeline.</p>
+<div class="box merk">
+  <div class="box-title">Was kann gelernt werden? <span class="anzahl">5</span></div>
+  <ol>
+    <li>gelernte Merkmale und Deskriptoren</li>
+    <li>gelernte 2D–3D-Korrespondenzen</li>
+    <li>direkte Vorhersage von Rotation und Translation</li>
+    <li>Erzeugung und Bewertung mehrerer Pose-Hypothesen</li>
+    <li>Verfeinerung einer initialen Pose</li>
+  </ol>
+</div>
+
+<h3 id="instanz">Gelernte Instanz-Pose <span class="folie">F42</span></h3>
+<p><strong>Ziel:</strong> Pose eines konkreten bekannten Objekts schätzen.</p>
+<div class="box merk">
+  <div class="box-title">Häufige Annahmen <span class="anzahl">3</span></div>
+  <ol>
+    <li>CAD-Modell oder 3D-Modell ist bekannt</li>
+    <li>Objektinstanz ist definiert</li>
+    <li>Objektregion im Bild ist bekannt oder wird detektiert</li>
+  </ol>
+</div>
+<div class="box merk">
+  <div class="box-title">Render-and-Compare <span class="anzahl">3</span></div>
+  <p>Moderne Verfahren nutzen oft Render-and-Compare.</p>
+  <ol>
+    <li>synthetische Ansichten des Objekts erzeugen</li>
+    <li>mit realem Kamerabild vergleichen</li>
+    <li>Pose-Hypothese verfeinern</li>
+  </ol>
+</div>
+
+<h3 id="render-compare">Beispiel: Render-and-Compare <span class="folie">F43</span></h3>
+<p class="no-math"><strong>CAD-Modell + Pose-Hypothese → Rendering</strong><br><strong>Rendering + Kamerabild → Pose-Korrektur</strong></p>
+<ul>
+  <li>Das Modell erzeugt eine erwartete Ansicht des Objekts.</li>
+  <li>Diese Ansicht wird mit dem beobachteten Bild verglichen.</li>
+  <li>Ein gelerntes Modell schätzt, wie die Pose verbessert werden muss.</li>
+  <li>Verfahren wie <strong>MegaPose</strong> nutzen diese Idee für neue Objektinstanzen mit bekanntem CAD-Modell (Labbé et al., 2022).</li>
+</ul>
+
+<h2 id="foundation">Foundation Models für Pose Estimation <span class="folie">F45–F47</span></h2>
+<h3 id="fm-idee">Foundation-Model-Idee <span class="folie">F45</span></h3>
+<ul>
+  <li>Klassische Verfahren sind stark von manuell gewählten Merkmalen abhängig.</li>
+  <li>Gelernte Instanz-Modelle generalisieren oft nur begrenzt.</li>
+  <li>Foundation-Modelle sollen breiter einsetzbare Repräsentationen lernen.</li>
+</ul>
+<p class="no-math"><strong>viele Objekte + viele Ansichten + synthetische Daten → generalisierbares Pose-Modell</strong></p>
+<div class="box merk">
+  <div class="box-title">Merkmale von Foundation-Modellen für Pose <span class="anzahl">3</span></div>
+  <ol>
+    <li>Ziel: Anwendung auf neue Objekte ohne objektspezifisches Training</li>
+    <li>Nutzung von CAD-Modellen oder Referenzansichten</li>
+    <li>Kombination aus Hypothesengenerierung, Bewertung und Tracking</li>
+  </ol>
+</div>
+
+<h3 id="foundationpose">Beispiel: FoundationPose <span class="folie">F46</span></h3>
+<ul>
+  <li><strong>FoundationPose</strong> ist ein Verfahren zur 6D-Pose-Schätzung und zum Tracking neuer Objekte (Wen et al., 2024).</li>
+  <li>Es kann <strong>modellbasiert</strong> mit CAD-Modell oder <strong>modellfrei</strong> mit Referenzbildern arbeiten.</li>
+  <li>Zur Laufzeit ist keine objektspezifische Nachtrainierung notwendig.</li>
+</ul>
+<p class="no-math"><strong>CAD-Modell oder Referenzbilder + Kamerabild → Pose und Tracking</strong></p>
+<ul>
+  <li><strong>Vorteil:</strong> flexibler als klassische objektweise trainierte Modelle</li>
+  <li><strong>Einschränkung:</strong> Informationen über die konkrete Objektinstanz werden weiterhin benötigt</li>
+</ul>
+
+<h3 id="fp-robotik">FoundationPose in der Robotik <span class="folie">F47</span></h3>
+<div class="box merk">
+  <div class="box-title">Robotik benötigt Pose-Schätzung für <span class="anzahl">5</span></div>
+  <ol>
+    <li>Greifen</li>
+    <li>Fügen</li>
+    <li>Sortieren</li>
+    <li>visuelle Kontrolle</li>
+    <li>Tracking während der Bewegung</li>
+  </ol>
+</div>
+<p>FoundationPose kann mit neuen Objekten umgehen, wenn Modell oder Referenzbilder verfügbar sind. Die Pose wird als Eingang für Planung, Greifpunktwahl oder Visual Servoing verwendet.</p>
+<p class="no-math"><strong>Pose → Greifpose → Roboterbewegung</strong></p>
+
+<h2 id="category">Category-Level Pose Estimation <span class="folie">F49–F51</span></h2>
+<ul>
+  <li>Bisher ging es um die Pose einer konkreten Objektinstanz.</li>
+  <li><strong>Category-Level Pose Estimation</strong> betrachtet eine ganze Objektklasse, z. B. eine beliebige Tasse, eine beliebige Flasche oder eine beliebige Schüssel.</li>
+  <li>Ziel ist, Pose und oft auch Größe einer neuen Instanz aus derselben Kategorie zu schätzen.</li>
+</ul>
+<p class="no-math"><strong>neue Instanz einer bekannten Kategorie → 6D-Pose und Größe</strong></p>
+
+<h3 id="nocs">Grundidee: kanonischer Objektraum <span class="folie">F50</span></h3>
+<ul>
+  <li>Unterschiedliche Instanzen einer Kategorie haben ähnliche Struktur.</li>
+  <li>Diese Instanzen können in einem gemeinsamen Koordinatensystem beschrieben werden.</li>
+  <li><strong>NOCS</strong> nutzt dafür einen normalisierten kanonischen Objektraum (Wang et al., 2019).</li>
+  <li>Das Modell lernt Korrespondenzen zwischen Bild und kanonischem Raum.</li>
+  <li>Aus diesen Korrespondenzen kann die Objektpose berechnet werden.</li>
+</ul>
+<p class="no-math"><strong>Bildpunkt → Punkt im kanonischen Objektraum → Pose und Skalierung</strong></p>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · NOCS</div>
+  <p>NOCS steht für <em>Normalized Object Coordinate Space</em>. Das Netz sagt für jedes Pixel eine Koordinate im normierten Würfel der Kategorie vorher. So entstehen Korrespondenzen wie bei PnP, nur gelernt statt gematcht. Weil der Raum normiert ist, kommt zur Pose noch ein Skalierungsfaktor dazu.</p>
+</div>
+
+<h3 id="instanz-vs-category">Instanz-Level vs. Category-Level <span class="folie">F51</span></h3>
+<table>
+  <thead><tr><th></th><th>Instanz-Level</th><th>Category-Level</th></tr></thead>
+  <tbody>
+    <tr><td>Objektwissen</td><td>konkretes Objekt</td><td>Objektkategorie</td></tr>
+    <tr><td>CAD-Modell</td><td>häufig notwendig</td><td>meist nicht exakt notwendig</td></tr>
+    <tr><td>Generalisierung</td><td>neue Pose desselben Objekts</td><td>neue Instanzen einer Kategorie</td></tr>
+    <tr><td>Robotikbeispiel</td><td>bekanntes Werkstück greifen</td><td>unbekannte Tasse greifen</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li>Instanz-Level ist oft genauer.</li>
+  <li>Category-Level ist flexibler bei unbekannten Objekten.</li>
+  <li>Für Robotik hängt die Wahl stark von Anwendung und Umgebung ab.</li>
+</ul>
+
+<h2 id="einordnung">Einordnung für die Robotik <span class="folie">F53–F54</span></h2>
+<h3 id="methodenwahl">Welche Methode für welche Robotikaufgabe? <span class="folie">F53</span></h3>
+<table>
+  <thead><tr><th>Methode</th><th>Voraussetzung</th><th>Anwendung</th></tr></thead>
+  <tbody>
+    <tr><td>PnP</td><td>bekannte 3D-Punkte</td><td>Marker, Werkstücke</td></tr>
+    <tr><td>PnP + RANSAC</td><td>fehlerhafte Matches möglich</td><td>robuste Lokalisierung</td></tr>
+    <tr><td>Gelernte Instanz-Pose</td><td>CAD-Modell oder Trainingsdaten</td><td>Bin Picking</td></tr>
+    <tr><td>FoundationPose</td><td>CAD-Modell oder Referenzbilder</td><td>neue Objektinstanzen</td></tr>
+    <tr><td>Category-Level</td><td>bekannte Kategorie</td><td>Alltagsobjekte</td></tr>
+  </tbody>
+</table>
+
+<h3 id="gesamtpipeline">Robotische Gesamtpipeline <span class="folie">F54</span></h3>
+<p class="no-math"><strong>Kamerabild → Objekterkennung → Pose Estimation → Zielpose → Roboterbewegung</strong></p>
+<ul>
+  <li>Pose Estimation verbindet Wahrnehmung und Aktion.</li>
+  <li>Die Genauigkeit der Pose beeinflusst direkt die Roboterbewegung.</li>
+  <li>Für industrielle Anwendungen zählt nicht nur Erkennung, sondern robuste und reproduzierbare Lokalisierung.</li>
+  <li>Für offene Umgebungen werden gelernte und generalisierende Verfahren wichtiger.</li>
+</ul>
+
+<h2 id="zusammenfassung">Zusammenfassung <span class="folie">F55</span></h2>
+<ul>
+  <li>Feature Matching liefert Korrespondenzen, aber noch keine Pose.</li>
+  <li>PnP berechnet Rotation und Translation aus 2D–3D-Korrespondenzen.</li>
+  <li>RANSAC macht die Pose-Schätzung robuster gegenüber falschen Matches.</li>
+  <li>Gelernte Verfahren können Merkmale, Korrespondenzen oder Pose-Verfeinerung übernehmen.</li>
+  <li>Foundation-Modelle zielen auf bessere Generalisierung auf neue Objekte ab.</li>
+  <li>Category-Level Pose Estimation schätzt Posen neuer Instanzen einer bekannten Kategorie.</li>
+</ul>
+<p class="no-math"><strong>Pose Estimation → Grundlage für Greifen, Manipulation und Visual Servoing</strong></p>
+
+<h2 id="kurzfragen">Kurzfragen zum Kapitel</h2>
+<div class="kurzfrage">
+  <div class="q">Was ist bei PnP gegeben und was gesucht?</div>
+  <div class="reveal">Gegeben sind die 3D-Punkte des Objekts, die zugehörigen 2D-Bildpunkte und die intrinsischen Kameraparameter $\mathbf K$. Gesucht sind Rotation $\mathbf R$ und Translation $\mathbf t$.</div>
+</div>
+<div class="kurzfrage">
+  <div class="q">Welche Dimension hat $\mathbf J_i$ und wie entsteht es?</div>
+  <div class="reveal">$2\times6$. Mit der Kettenregel gilt $\mathbf J_i = \mathbf J_\pi\,[-[\mathbf P_i^c]_\times\ \ \mathbf I]$, also $(2\times3)\cdot(3\times6)$. Ein Punkt liefert zwei Fehlerwerte, die Pose hat sechs Parameter.</div>
+</div>
+<div class="kurzfrage">
+  <div class="q">Welche Bedeutung haben die drei Terme im LM-Gleichungssystem $(\mathbf J^T\mathbf J + \lambda\mathbf I)\Delta\boldsymbol\xi = \mathbf J^T\mathbf e$?</div>
+  <div class="reveal">$\mathbf J^T\mathbf J$ ist die lokale Krümmungsinformation. $\mathbf J^T\mathbf e$ ist die Richtung der Fehlerreduktion. $\lambda$ ist die Dämpfung zur Stabilisierung.</div>
+</div>
+<div class="kurzfrage">
+  <div class="q">Wie wählt RANSAC die beste Pose aus?</div>
+  <div class="reveal">Für jede Hypothese $H_k = (\mathbf R_k, \mathbf t_k)$ wird $N_{\text{inlier}} = \sum_i \mathbf 1(e_i \lt e_{\max})$ gezählt. Die Hypothese mit dem größten Konsens wird gewählt. Danach kann die Pose mit allen Inliern neu berechnet werden.</div>
+</div>
+<div class="kurzfrage">
+  <div class="q">Worin unterscheiden sich Point-to-Point und Point-to-Plane ICP?</div>
+  <div class="reveal">Point-to-Point minimiert $\lVert\mathbf q_i - (\mathbf R\mathbf p_i + \mathbf t)\rVert$, ist einfach, kann aber langsam konvergieren. Point-to-Plane misst den Fehler entlang der Normalen am Zielpunkt, $\mathbf n_i^T(\mathbf q_i - (\mathbf R\mathbf p_i + \mathbf t))$, und konvergiert oft schneller.</div>
+</div>
+<p><a class="btn" href="../fragen.html#k5">Alle Fragen zu Kapitel 5 üben →</a></p>
+
+<div class="footer">Zusammenfassung von Foliensatz 5 (Neuberger, Pammer, Schwaiger, Seyser). Folienangaben beziehen sich auf die Nummer in der Fußzeile. Eigene Ergänzungen sind violett markiert.</div>
+</main>
+</div>
+<script src="../vendor/katex/katex.min.js"></script>
+<script src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script src="../assets/core.js"></script>
+<script src="../assets/viz/k5.js"></script>
+</body>
+</html>

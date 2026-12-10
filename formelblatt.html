@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formelblatt · MVSR Prüfung</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f7b8a'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='white'%3EM%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="formeln" data-root="">
+<div class="page wide">
+<main>
+<div class="kicker">Auswendig lernen</div>
+<h1>Formelblatt</h1>
+<p class="lead no-print">Alle Formeln der acht Foliensätze kompakt. Die Prüfung ist closed-book, das Blatt ist nur zum Lernen. Drucken über <a href="#" onclick="window.print();return false">Strg+P</a>, das Layout passt sich an A4 an.</p>
+<p class="no-print"><label class="check"><input type="checkbox" id="nurNamen"> Formeln verdecken und selbst aufschreiben (zum Abfragen)</label></p>
+<div id="blatt"></div>
+</main>
+</div>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/contrib/auto-render.min.js"></script>
+<script src="assets/core.js"></script>
+<script src="data/formeln-k1.js"></script>
+<script src="data/formeln-k2.js"></script>
+<script src="data/formeln-k3.js"></script>
+<script src="data/formeln-k4.js"></script>
+<script src="data/formeln-k5.js"></script>
+<script src="data/formeln-k6.js"></script>
+<script src="data/formeln-k7.js"></script>
+<script src="data/formeln-k8.js"></script>
+<script>
+(function () {
+  "use strict";
+  const blatt = document.getElementById("blatt");
+  const sections = (window.FORMELN || []).slice().sort((a, b) => a.k - b.k);
+  sections.forEach((s) => {
+    blatt.appendChild(MV.el("h2", { id: "k" + s.k, text: "K" + s.k + " · " + s.titel }));
+    const cols = MV.el("div", { class: "fb-columns" });
+    s.items.forEach((it) => {
+      const item = MV.el("div", { class: "fb-item" });
+      item.appendChild(MV.el("div", { class: "fb-name", text: it.name }));
+      const f = MV.el("div", { class: "fb-tex" });
+      try { f.innerHTML = katex.renderToString(it.tex, { displayMode: true, throwOnError: false }); } catch (e) { f.textContent = it.tex; }
+      item.appendChild(f);
+      if (it.sym) item.appendChild(MV.el("div", { class: "fb-sym", text: it.sym }));
+      if (it.quirk) item.appendChild(MV.el("div", { class: "fb-sym", html: "<strong style='color:var(--hinweis)'>Folie:</strong> " + it.quirk }));
+      cols.appendChild(item);
+    });
+    blatt.appendChild(cols);
+  });
+  const cb = document.getElementById("nurNamen");
+  cb.addEventListener("change", () => {
+    document.querySelectorAll(".fb-tex").forEach((t) => {
+      t.style.visibility = cb.checked ? "hidden" : "";
+    });
+    document.querySelectorAll(".fb-item").forEach((i) => {
+      i.style.cursor = cb.checked ? "pointer" : "";
+      i.onclick = cb.checked ? () => { const t = i.querySelector(".fb-tex"); t.style.visibility = t.style.visibility ? "" : "hidden"; } : null;
+    });
+  });
+})();
+</script>
+</body>
+</html>

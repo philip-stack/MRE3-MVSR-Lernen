@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>K8 Deep Learning · MVSR Prüfung</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f7b8a'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='white'%3EM%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-page="skript" data-root="../" data-kapitel="8">
+<div class="page">
+<aside class="toc"></aside>
+<main>
+
+<div class="kicker">Kapitel 8 · Foliensatz 8</div>
+<h1>Deep Learning</h1>
+<p class="lead">Tiefe neuronale Netze lernen komplexe Abhängigkeiten aus Daten. Das Kapitel führt vom Lernen einer Geraden über MLP, CNN und Transformer bis zu Vision-Language-Action-Modellen, die aus Bild und Sprache direkt Stellgrößen für einen Roboter erzeugen.</p>
+
+<h2 id="lernen">Lernen und Lernarten <span class="folie">F3–F8</span></h2>
+
+<h3 id="was-ist-lernen">Was heißt Lernen? <span class="folie">F3</span></h3>
+<ul>
+  <li>Lernen dient der <strong>Darstellung komplexer Abhängigkeiten</strong>, z. B. Bild + Text → Segmentierungsmaske. Auf der Folie wird aus einem Eingangsbild und dem Prompt »Path« eine Maske des Weges.</li>
+  <li><strong>Problem:</strong> Wo kommt das Modell, also die komplexe Abhängigkeit, her?</li>
+  <li><strong>Vorgehen:</strong> Funktionen bzw. Modelle werden durch Training parametrisiert.</li>
+  <li>Bereits bekannt ist das Setzen der Parameter kleiner, einfacher Modelle, z. B. einer Geraden.</li>
+</ul>
+<p><strong>Diskussion auf der Folie:</strong> Hat eine Gerade viel oder wenig Kapazität für Intelligenz? Warum?</p>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · mögliche Antwort</div>
+  <p>Wenig. Eine Gerade $y = kx + d$ hat nur zwei Parameter. Sie kann nur lineare Zusammenhänge darstellen. Für Bild + Text → Maske braucht man Modelle mit sehr vielen Parametern. Genau das liefern tiefe Netze.</p>
+</div>
+
+<h3 id="lernarten">Die drei Lernarten <span class="folie">F4</span></h3>
+<table>
+  <thead><tr><th></th><th>Supervised Learning</th><th>Unsupervised Learning</th><th>Reinforcement Learning</th></tr></thead>
+  <tbody>
+    <tr><td>Daten</td><td>Trainingsdaten $X$ mit Label $y$</td><td>nur Trainingsdaten $X$, kein Label</td><td>Zustand und Aktion, als Label nur Erfolg ja/nein</td></tr>
+    <tr><td>Modell liefert</td><td>vorausgesagtes Label $y'$</td><td>eigenständige Extrahierung von Struktur</td><td>Aktion abhängig vom Zustand</td></tr>
+    <tr><td>Lernsignal</td><td>Fehler zwischen $y$ und $y'$</td><td>kein externes Label</td><td>Erfolg der Aktion</td></tr>
+  </tbody>
+</table>
+<p><strong>Heute:</strong> Anwendungen, Vor- und Nachteile dieser Lernarten an »tiefen« Modellen mit vielen Parametern.</p>
+
+<h3 id="probleme">Hype und Probleme <span class="folie">F5</span></h3>
+<p>Um Learning gibt es einen großen Hype. Das Training von Modellen für die echte Welt ist aber schwierig. Oft wird »gelernt um des Lernens willen«. Die Folie nennt zwei Probleme als Auszug.</p>
+<table>
+  <thead><tr><th></th><th>Domain Shift</th><th>Overfitting</th></tr></thead>
+  <tbody>
+    <tr><td>Beobachtung</td><td>Das Modell sagt für den Trainingsdatensatz $X, y$ gut voraus und erreicht gute Genauigkeit auf dem Testdatensatz. In der echten Welt funktioniert es aber nicht.</td><td>Das Modell sagt für den Trainingsdatensatz gut voraus (niedriger Loss). Die Voraussagen außerhalb des Trainings (Validierung, am Roboter) sind komplett falsch.</td></tr>
+    <tr><td>Ursache</td><td>zu große Diskrepanz zwischen Datensätzen und Einsatzgebiet des Roboters</td><td>Das Modell lernt den Trainingsdatensatz auswendig.</td></tr>
+    <tr><td>Lösung</td><td>neuer Datensatz, der das tatsächliche »Problem« abbildet</td><td>weniger Modellkapazität, Regularisierung, Aufteilung des Trainingsdatensatzes</td></tr>
+  </tbody>
+</table>
+<div class="box hinweis">
+  <div class="box-title">Hinweis zur Folie</div>
+  <p>Beim Domain Shift steht »gute Validierungsgenauigkeit auf dem Testdatensatz«. Die Folie mischt hier Validierung und Test. Die Aussage bleibt gleich. Auf Daten aus derselben Quelle wie das Training sieht das Modell gut aus. Erst im Einsatz zeigt sich der Unterschied.</p>
+</div>
+
+<h3 id="validierung">Validierung <span class="folie">F6</span></h3>
+<p>Um mit diesen Problemen umzugehen, wird der Datensatz ($X$ und $y$) aufgeteilt.</p>
+<div class="box merk">
+  <div class="box-title">Merkliste · Aufteilung des Datensatzes <span class="anzahl">3</span></div>
+  <ol>
+    <li><strong>Trainingsset:</strong> wird genutzt, um die Parameter des Klassifizierungsmodells anzupassen.</li>
+    <li><strong>Validierungsset:</strong> unabhängig vom Trainingsset, wird verwendet, um eventuelle Hyperparameter anzupassen.</li>
+    <li><strong>Testset:</strong> unabhängig von Trainings- und Validierungsset. Hier wird die Performance des Modells getestet.</li>
+  </ol>
+  <p>Das Modell wird auf vorher nicht gesehenen Daten getestet. So wird die <strong>Generalisierungsfähigkeit</strong> geprüft.</p>
+</div>
+<table>
+  <thead><tr><th>Parameter</th><th>Hyperparameter</th></tr></thead>
+  <tbody>
+    <tr><td>Teile des Modells, die sich den Daten anpassen</td><td>Teile des Modells, die vom Anwender definiert werden</td></tr>
+    <tr><td>werden mit dem Trainingsset gelernt, z. B. Gewichte $W$ und Bias $b$</td><td>werden mit dem Validierungsset gewählt, z. B. Anzahl der Layer eines neuronalen Netzes</td></tr>
+  </tbody>
+</table>
+<div class="box hinweis">
+  <div class="box-title">Achtung laut Folie</div>
+  <p>Validierungs- und Testset sind in der Literatur häufig <strong>umgekehrt benannt</strong>. In der Prüfung die Bedeutung dazuschreiben.</p>
+</div>
+
+<h3 id="verantwortung">Verantwortung in der Robotik <span class="folie">F7</span></h3>
+<div class="box merk">
+  <div class="box-title">Merksatz</div>
+  <p>In der Robotik eingesetzte Machine- und Deep-Learning-Modelle steuern echte Hardware, die Menschen verletzen kann. Die Voraussagen gelernter Modelle sind stets zu hinterfragen. Modelle müssen getestet werden, bevor sie Hardware ansteuern.</p>
+  <p><strong>Robotiker*innen sind dafür verantwortlich, wie sich die von ihnen trainierten Modelle verhalten.</strong></p>
+</div>
+
+<h3 id="so-what-lernen">So What? <span class="folie">F8</span></h3>
+<ul>
+  <li>Die Grundidee von Deep Learning ist dieselbe wie bei ML: Approximation einer funktionalen Abhängigkeit, auch wenn keine Kausalität besteht.</li>
+  <li>Größere, »tiefe« Architekturen bringen mehr Parameter und mehr Lernkapazität.</li>
+  <li>Die Probleme von ML verstärken sich durch die erhöhte Kapazität.</li>
+</ul>
+<p>Die Abbildung auf der Folie zeigt einen Polynomfit mit Grad 1 (Underfitting), Grad 2 (Fitting) und Grad 9 (Overfitting).</p>
+
+<div data-viz="k8-fit" data-title="Underfitting, Fitting, Overfitting">Ein Polynom wird mit kleinsten Quadraten an 14 verrauschte Trainingspunkte angepasst. Die orangen Kreise sind unabhängige Validierungspunkte. Mit steigendem Grad sinkt der Trainingsfehler immer weiter. Der Validierungsfehler sinkt zuerst und steigt dann stark an. Grad 12 hat 13 Parameter für 14 Punkte und lernt die Daten fast auswendig. Das Minimum des Validierungsfehlers zeigt den passenden Grad. So wird ein Hyperparameter mit dem Validierungsset gewählt.</div>
+
+<h2 id="dl">Deep Learning <span class="folie">F10–F16</span></h2>
+
+<h3 id="definition">Definition <span class="folie">F10</span></h3>
+<div class="box def">
+  <div class="box-title">Definition</div>
+  <p><strong>Deep Learning</strong> nutzt mehrschichtige neuronale Netze zur Modellierung komplexer Abhängigkeiten. Es nutzt große Datensätze und Backpropagation. »Deep« steht für Tiefe, also <strong>mehrere versteckte Schichten</strong>.</p>
+</div>
+<div class="box merk">
+  <div class="box-title">Ziel: Lernen aus Messdaten bzw. Rohdaten <span class="anzahl">3</span></div>
+  <ol>
+    <li>Extrahierung von Deskriptoren</li>
+    <li>Feature Matching</li>
+    <li>Generierung von Roboter-Stellgrößen</li>
+  </ol>
+</div>
+<div class="box hinweis">
+  <div class="box-title">Hinweis zur Folie</div>
+  <p>Die Abbildung auf F10 und F15 heißt »Beispiel eines tiefen neuronalen Netzes mit einer versteckten Schicht«. Nach der eigenen Definition wären für »deep« mehrere versteckte Schichten nötig.</p>
+</div>
+
+<h3 id="loss">Fehlerfunktion (Loss) <span class="folie">F11–F12</span></h3>
+<ul>
+  <li>Englisch <strong>Loss</strong>. Er bewertet, wie gut das Modell die Trainingsdaten beschreibt.</li>
+  <li>Die Modellparameter werden so angepasst, dass der Fehler minimal wird. Ziel ist das globale Minimum.</li>
+  <li>In der Praxis ist der Loss eine Funktion der Modellparameter und der Trainingsdaten.</li>
+</ul>
+<div class="box merk">
+  <div class="box-title">Darstellbarkeit der Fehlerfunktion <span class="anzahl">3</span></div>
+  <ol>
+    <li>1 Modellparameter → Linie</li>
+    <li>2 Modellparameter → Ebene</li>
+    <li>≥ 3 Modellparameter → nicht mehr geometrisch darstellbar</li>
+  </ol>
+  <p><strong>Problem bei tiefen Modellen:</strong> Nicht alle Parameter sind direkt am Ausgang beobachtbar. <strong>Lösung:</strong> Backpropagation.</p>
+</div>
+<div class="box hinweis">
+  <div class="box-title">Hinweis zur Folie</div>
+  <p>Gemeint ist: Bei einem Parameter ist der Loss eine Kurve über diesem Parameter. Bei zwei Parametern ist er eine Fläche über der Parameterebene. Die Kurve ist meist keine Gerade und die Fläche keine flache Ebene. Im Beispiel auf F12 und F14 ist die Kurve eine Parabel.</p>
+</div>
+<p><strong>Beispiel auf F12:</strong> Regression einer Geraden zu Trainingsdaten. Links stehen Gerade und Punkte, rechts der Loss abhängig von der Steigung $k$ bei bekanntem $d = 1$. Der Loss ist eine Parabel mit Minimum bei der wahren Steigung $k \approx 2{,}5$.</p>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · Loss der Folienbeispiele</div>
+  <p>Für die Gerade $\hat y_i = kx_i + d$ verwendet man meist den mittleren quadratischen Fehler. Die Folie gibt keine Formel an.</p>
+  $$L(k, d) = \frac{1}{n}\sum_{i=1}^{n}\big(kx_i + d - y_i\big)^2$$
+  <p>$L$ ist quadratisch in $k$ und $d$. Deshalb ist die Kurve über $k$ eine Parabel und die Fläche über $(k, d)$ ein Paraboloid mit genau einem Minimum.</p>
+</div>
+
+<h3 id="gd">Gradient Descent <span class="folie">F13–F14</span></h3>
+<p>Gradient Descent ist ein <strong>iteratives Verfahren zur Minimierung der Fehlerfunktion</strong>.</p>
+<div class="box merk">
+  <div class="box-title">Vorgehen <span class="anzahl">3</span></div>
+  <ol>
+    <li>Partielle Ableitung der Fehlerfunktion nach jedem Modellparameter (= Gradient)</li>
+    <li>Aktualisierung jedes Modellparameters in Richtung des geringsten Fehlers</li>
+    <li>Anpassung in sehr kleinen Schritten (= Lernrate, Learning Rate $\eta$)</li>
+  </ol>
+</div>
+<div class="box formel">
+  <div class="box-title">Update-Regel</div>
+  $$\theta_{t+1} = \theta_t - \eta\,\nabla_\theta L(\theta_t)$$
+  <ul class="symbole">
+    <li>$\theta$ Modellparameter</li>
+    <li>$\nabla$ Gradient, hier nach $\theta$</li>
+    <li>$L$ Loss-Funktion</li>
+    <li>$t$ Optimierungsschritt</li>
+    <li>$\eta$ Lernrate</li>
+  </ul>
+</div>
+<p><strong>Beispiel auf F14:</strong> Links der Loss abhängig von $k$ bei $d = 1$. Rechts der Loss abhängig von $k$ und $d$ als Fläche mit dem Pfad des Gradientenabstiegs zum Minimum.</p>
+
+<div class="box rechnen">
+  <div class="box-title">So rechnet man · ein Schritt Gradient Descent (eigenes Beispiel)</div>
+  <p>Daten $(0, 1)$, $(1, 3)$, $(2, 5)$, Modell $\hat y = kx + d$, Loss MSE, Start $k = 0$, $d = 0$, Lernrate $\eta = 0{,}1$.</p>
+  <ol>
+    <li>Residuen $r_i = kx_i + d - y_i$: $\ r = (-1,\ -3,\ -5)$. Loss $L = \frac{1 + 9 + 25}{3} = 11{,}67$.</li>
+    <li>Gradient:
+      $$\frac{\partial L}{\partial k} = \frac{2}{n}\sum r_i x_i = \frac{2}{3}(0 - 3 - 10) = -8{,}67, \qquad \frac{\partial L}{\partial d} = \frac{2}{n}\sum r_i = \frac{2}{3}(-9) = -6$$</li>
+    <li>Update:
+      $$k_1 = 0 - 0{,}1\cdot(-8{,}67) = 0{,}867, \qquad d_1 = 0 - 0{,}1\cdot(-6) = 0{,}6$$</li>
+    <li>Kontrolle: Neue Residuen $(-0{,}4,\ -1{,}53,\ -2{,}67)$, Loss $L = 3{,}21$. Der Loss ist gesunken.</li>
+  </ol>
+  <p>Die Parameter wandern gegen den Gradienten. Das Minimum liegt bei $k = 2$, $d = 1$.</p>
+</div>
+
+<div data-viz="k8-gd" data-title="Fehlerfläche und Gradientenabstieg" data-badge="Animation">Links die Fehlerfunktion $L(k, d)$ einer Geraden als Höhenbild. Ein Klick setzt den Startpunkt. Rechts die Daten und die aktuelle Gerade. Kleine Lernrate: Der Pfad läuft langsam ins Tal. Mittlere Lernrate: Er springt über das schmale Tal hin und her und kommt trotzdem an. Zu große Lernrate: Jeder Schritt überschießt stärker, der Loss wächst über alle Grenzen. Die Grenzen hängen von der Krümmung der Fläche ab (eigene Ergänzung).</div>
+
+<h3 id="mlp">Multi-Layer Perceptron (MLP) <span class="folie">F15–F16</span></h3>
+<div class="box merk">
+  <div class="box-title">Aufbau in Neuronen und Schichten <span class="anzahl">3</span></div>
+  <ol>
+    <li>Eingabeschicht</li>
+    <li>versteckte Schicht(en)</li>
+    <li>Ausgabeschicht</li>
+  </ol>
+</div>
+<p>Jede Schicht ist eine <strong>lineare Transformation</strong> mit Gewicht $W$ und Bias $b$.</p>
+<ul>
+  <li>$W$ enthält die Steigungen ($k$) aller Neuronen.</li>
+  <li>$b$ enthält die Verschiebungen ($d$) aller Neuronen.</li>
+</ul>
+<p><strong>Resultat:</strong> Ohne weitere Bausteine ist das Netz eine Linearkombination linearer Funktionen. <strong>Diskussion auf der Folie:</strong> Welche Art von Funktionen kann das annähern? Antwort: nur lineare.</p>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · warum nur linear</div>
+  $$W_2(W_1\mathbf x + \mathbf b_1) + \mathbf b_2 = \underbrace{W_2W_1}_{W'}\mathbf x + \underbrace{W_2\mathbf b_1 + \mathbf b_2}_{\mathbf b'}$$
+  <p>Zwei lineare Schichten ergeben wieder eine lineare Schicht. Beliebig viele Schichten ändern daran nichts.</p>
+</div>
+<p><strong>Abbildung nichtlinearer Zusammenhänge</strong> <span class="folie">F16</span></p>
+<ul>
+  <li>Einführung einer <strong>nichtlinearen Aktivierungsfunktion</strong> $\sigma$ nach jeder Schicht.</li>
+  <li>Typisch sind <strong>Rectified Linear Unit (ReLU)</strong> oder <strong>Tanh</strong>.</li>
+  <li>Durch Tiefe entstehen <strong>hierarchische Repräsentationen</strong>.</li>
+</ul>
+<div class="box formel">
+  <div class="box-title">Formel pro Schicht</div>
+  $$\mathbf h = \sigma(W\mathbf x + \mathbf b)$$
+  <ul class="symbole">
+    <li>$\mathbf x$ Eingang der Schicht, $\mathbf h$ Ausgang der Schicht</li>
+    <li>$W$ Gewichtsmatrix, $\mathbf b$ Bias</li>
+    <li>$\sigma$ nichtlineare Aktivierungsfunktion, elementweise angewendet</li>
+  </ul>
+</div>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · ReLU und Tanh</div>
+  <p>Die Folie zeigt nur die Graphen. Die Formeln dazu:</p>
+  $$\operatorname{ReLU}(z) = \max(0,\ z), \qquad \tanh(z) = \frac{e^{z} - e^{-z}}{e^{z} + e^{-z}} \in (-1,\ 1)$$
+</div>
+<div class="box rechnen">
+  <div class="box-title">So rechnet man · Ausgang einer Schicht mit ReLU (eigenes Beispiel)</div>
+  <p>Gegeben $\mathbf x = \begin{pmatrix}1\\2\end{pmatrix}$, $W = \begin{bmatrix}2 & -1\\ 1 & 1\end{bmatrix}$, $\mathbf b = \begin{pmatrix}0{,}5\\-4\end{pmatrix}$, $\sigma = $ ReLU.</p>
+  <ol>
+    <li>Lineare Transformation:
+      $$W\mathbf x + \mathbf b = \begin{pmatrix}2\cdot1 - 1\cdot2 + 0{,}5\\ 1\cdot1 + 1\cdot2 - 4\end{pmatrix} = \begin{pmatrix}0{,}5\\-1\end{pmatrix}$$</li>
+    <li>ReLU elementweise: $\max(0,\ 0{,}5) = 0{,}5$ und $\max(0,\ -1) = 0$.
+      $$\mathbf h = \begin{pmatrix}0{,}5\\0\end{pmatrix}$$</li>
+  </ol>
+  <p>Das zweite Neuron ist inaktiv. Genau dieses Abschneiden macht das Netz nichtlinear.</p>
+</div>
+
+<div data-viz="k8-mlp" data-title="MLP mit und ohne Aktivierung" data-badge="Training">Ein Netz mit einem Eingang, 16 versteckten Neuronen und einem Ausgang wird live mit Gradient Descent trainiert. Ohne Aktivierung bleibt die Ausgabe eine Gerade, egal wie lange trainiert wird. Mit ReLU entsteht ein Polygonzug aus Knicken. Mit Tanh entsteht eine glatte Kurve. Die Option »Beiträge« zeigt die 16 Teilfunktionen $w_{2,j}\,\sigma(w_{1,j}x + b_j)$, deren Summe die Ausgabe ist.</div>
+
+<h2 id="architekturen">Architekturen <span class="folie">F17–F24</span></h2>
+
+<h3 id="familien">Überblick <span class="folie">F17</span></h3>
+<p>MLPs sind nur der Grundstein. Sie haben Probleme.</p>
+<div class="box merk">
+  <div class="box-title">Probleme von MLPs <span class="anzahl">3</span></div>
+  <ol>
+    <li>limitierte Skalierbarkeit</li>
+    <li>Lokalität der Daten</li>
+    <li>Informationserhaltung durch das Modell</li>
+  </ol>
+  <p><strong>Lösung:</strong> Architekturen mit unterschiedlichem Informationsfluss oder anderen zwischengeschalteten Komponenten.</p>
+</div>
+<table>
+  <thead><tr><th>Familie</th><th>Beispiele</th><th>Informationsfluss</th></tr></thead>
+  <tbody>
+    <tr><td>Feedforward</td><td>MLP</td><td>reine Vorwärtsrichtung</td></tr>
+    <tr><td>Rekurrent</td><td>RNN, LSTM, GRU</td><td>Rückkopplung für Sequenzen</td></tr>
+    <tr><td>Residual</td><td>ResNet</td><td>überbrückende Verbindungen parallel zu Schichten</td></tr>
+  </tbody>
+</table>
+
+<h3 id="flatten">MLP für Bilder: das Flattening-Problem <span class="folie">F18</span></h3>
+<p><strong>Beispiel:</strong> Bildklassifikation mit einem MLP.</p>
+<ul>
+  <li>Input ist ein Bild $H \times W \times 3$.</li>
+  <li>Flattening zu einem Vektor der Länge $H \cdot W \cdot 3$.</li>
+  <li>Das MLP liefert die Klassenvorhersage.</li>
+</ul>
+<div class="box merk">
+  <div class="box-title">Probleme des Flattenings <span class="anzahl">3</span></div>
+  <ol>
+    <li>Die Nachbarschaft im Bild geht verloren.</li>
+    <li>Benachbarte Pixel werden als beliebige Dimensionen behandelt.</li>
+    <li>Die Parameterzahl der Eingangsschicht skaliert mit der Bildauflösung.</li>
+  </ol>
+  <p>→ <strong>Keine Geometrie bzw. Lokalität in der Architektur.</strong> Benachbarte Pixel ≠ benachbarte Einträge.</p>
+</div>
+
+<div data-viz="k8-flatten" data-title="Was beim Flattening verloren geht">Die Maus über ein Pixel bewegen. Rot ist das Pixel, orange sind seine Nachbarn. Links und rechts liegen die Nachbarn im Vektor direkt daneben. Oben und unten liegen sie $W$ Einträge entfernt, bei RGB sogar $3W$. Das MLP bekommt diese Information nicht mit. Unten steht die Parameterzahl der ersten Schicht für eine wählbare Auflösung (eigene Ergänzung).</div>
+
+<div class="box rechnen">
+  <div class="box-title">So rechnet man · Parameter der Eingangsschicht (eigene Ergänzung)</div>
+  <p>Bild $224 \times 224 \times 3$, erste versteckte Schicht mit $1000$ Neuronen.</p>
+  <ol>
+    <li>Länge des Eingangsvektors: $224 \cdot 224 \cdot 3 = 150\,528$.</li>
+    <li>Jedes Neuron hat ein Gewicht pro Eingang und einen Bias:
+      $$150\,528 \cdot 1000 + 1000 = 150\,529\,000 \approx 1{,}5\cdot 10^{8}$$</li>
+  </ol>
+  <p>Allgemein: $(H\cdot W\cdot C)\cdot n + n$ Parameter. Bei doppelter Auflösung in jeder Richtung vervierfacht sich die Zahl.</p>
+</div>
+
+<h3 id="cnn">Convolutional Neural Networks <span class="folie">F19–F20</span></h3>
+<div class="box def">
+  <div class="box-title">Definition</div>
+  <p><strong>Convolutional Neural Networks (CNN)</strong> verwenden <strong>gelernte Filter</strong> (Kernels). Das sind die klassischen Filter aus früheren Vorlesungen, aber mit gelernten Werten.</p>
+</div>
+<div class="box merk">
+  <div class="box-title">Merkmale eines CNN <span class="anzahl">2</span></div>
+  <ol>
+    <li>lokale rezeptive Felder + geteilte Gewichte</li>
+    <li>voll vernetztes MLP am Ende für die Voraussage</li>
+  </ol>
+</div>
+<p><strong>Abbildung F19:</strong> Gängiger CNN-Aufbau am Beispiel VGG16. Der Eingang $224 \times 224 \times 3$ wird über Convolution + ReLU und Max Pooling schrittweise kleiner und tiefer: $224\times224\times64 \to 112\times112\times128 \to 56\times56\times256 \to 28\times28\times512 \to 14\times14\times512 \to 7\times7\times512$. Danach folgen Fully Connected + ReLU mit $1\times1\times4096$ und am Ende $1\times1\times1000$ mit Softmax.</p>
+
+<p><strong>Einschränkung pro Schicht</strong> <span class="folie">F20</span></p>
+<ul>
+  <li>Ein Kernel sieht nur eine lokale Region, z. B. $3 \times 3$ oder $5 \times 5$.</li>
+  <li>Globale Zusammenhänge sind erst indirekt durch viele gestapelte Schichten möglich.</li>
+</ul>
+<table>
+  <thead><tr><th>CNNs sind gut für</th><th>CNNs sind schwach bei</th></tr></thead>
+  <tbody>
+    <tr><td>Verarbeitung lokaler Muster und Regionen (Kanten, Texturen)</td><td>Erkennung von szenenweitem Kontext und globalen Abhängigkeiten</td></tr>
+  </tbody>
+</table>
+<p><strong>Lösung:</strong> Attention → globale Beziehungen über das gesamte Eingangsbild.</p>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · warum weniger Parameter</div>
+  <p>Ein $3\times3$-Kernel auf einem RGB-Bild hat $3\cdot3\cdot3 = 27$ Gewichte + 1 Bias. Für 64 Kernels sind das $64 \cdot 28 = 1792$ Parameter, unabhängig von der Bildgröße. Das kommt von den geteilten Gewichten.</p>
+</div>
+
+<h3 id="transformer">Attention und Transformer <span class="folie">F21</span></h3>
+<div class="box def">
+  <div class="box-title">Definition</div>
+  <p>Der <strong>Transformer</strong> ist ein Sequenzmodell nur aus Attention, ohne RNN und CNN. Er wurde ursprünglich für maschinelle Übersetzung bzw. natürliche Sprache entwickelt.</p>
+</div>
+<div class="box formel">
+  <div class="box-title">Scaled Dot-Product Attention</div>
+  $$\operatorname{Attention}(Q, K, V) = \operatorname{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}}\right) V$$
+  <ul class="symbole">
+    <li>$Q$ Query, $K$ Key, $V$ Value: lineare Projektionen der Eingabe</li>
+    <li>$d_k$ Dimension der Keys (Bedeutung auf der Folie nicht erklärt)</li>
+    <li>Softmax-Gewichte: Wie stark darf Token $i$ Token $j$ nutzen?</li>
+  </ul>
+</div>
+<div class="box merk">
+  <div class="box-title">Eigenschaften <span class="anzahl">3</span></div>
+  <ol>
+    <li>globale Abhängigkeiten in einer Schicht</li>
+    <li>parallelisierbar (kein sequentieller RNN-Schritt)</li>
+    <li>Multi-Head: mehrere Attention-Heads parallel</li>
+  </ol>
+</div>
+<p><strong>Abbildung F21:</strong> Transformer-Architektur aus dem Originalpaper. Links der Encoder, rechts der Decoder. Eingaben und Outputs (nach rechts verschoben) werden eingebettet und mit Positional Encoding versehen. Ein Encoder-Block besteht aus Multi-Head Attention und Feed Forward, jeweils mit Add &amp; Norm. Der Decoder hat zusätzlich eine Masked Multi-Head Attention. Beide Blöcke werden $N$-mal wiederholt. Am Ende stehen Linear und Softmax für die Output-Wahrscheinlichkeiten.</p>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · Softmax</div>
+  $$\operatorname{softmax}(\mathbf s)_j = \frac{e^{s_j}}{\sum_m e^{s_m}}$$
+  <p>Alle Gewichte sind positiv und summieren sich zu 1. Die Division durch $\sqrt{d_k}$ verhindert, dass bei großen Dimensionen die Skalarprodukte zu groß werden und die Softmax fast nur noch ein Token auswählt.</p>
+</div>
+<div class="box rechnen">
+  <div class="box-title">So rechnet man · Attention für eine Query und drei Tokens (eigene Ergänzung)</div>
+  <p>Query $\mathbf q = (1, 0, 1, 0)$, also $d_k = 4$ und $\sqrt{d_k} = 2$. Keys $\mathbf k_1 = (2, 0, 2, 0)$, $\mathbf k_2 = (0, 1, 0, 1)$, $\mathbf k_3 = (1, 1, 0, 0)$. Values $\mathbf v_1 = (1, 0)$, $\mathbf v_2 = (0, 1)$, $\mathbf v_3 = (1, 1)$.</p>
+  <ol>
+    <li>Skalierte Scores $s_j = \mathbf q\cdot\mathbf k_j / \sqrt{d_k}$: $\ s = (4/2,\ 0/2,\ 1/2) = (2,\ 0,\ 0{,}5)$.</li>
+    <li>Exponentieren: $e^{2} = 7{,}389$, $e^{0} = 1$, $e^{0{,}5} = 1{,}649$. Summe $10{,}038$.</li>
+    <li>Gewichte: $\alpha = (0{,}736,\ 0{,}100,\ 0{,}164)$. Summe 1.</li>
+    <li>Ausgang als gewichtete Summe der Values:
+      $$0{,}736\,(1, 0) + 0{,}100\,(0, 1) + 0{,}164\,(1, 1) = (0{,}900,\ 0{,}264)$$</li>
+  </ol>
+</div>
+
+<h3 id="vit">Vision Transformer (ViT) <span class="folie">F22–F23</span></h3>
+<p>Der <strong>Vision Transformer</strong> wendet den Transformer direkt auf Bilder an.</p>
+<div class="box merk">
+  <div class="box-title">Vom Bild zur Token-Sequenz <span class="anzahl">3</span></div>
+  <ol>
+    <li>Das Eingangsbild wird in <strong>nicht überlappende Patches</strong> (Bildschnipsel) zerschnitten, z. B. $16 \times 16$.</li>
+    <li>Jeder Patch wird <strong>geflattet und linear projiziert</strong> → Patch-Token.</li>
+    <li><strong>Lernbare Positional Embeddings</strong> geben Reihenfolge bzw. Lage an.</li>
+  </ol>
+</div>
+<div class="box def">
+  <div class="box-title">CLS-Token</div>
+  <p>Zusätzlicher <strong>lernbarer Token am Sequenzanfang</strong>. Er aggregiert über Attention die globale Bildinformation.</p>
+</div>
+<table>
+  <thead><tr><th>Output-Token</th><th>Bedeutung</th><th>Beispielanwendung</th></tr></thead>
+  <tbody>
+    <tr><td>CLS</td><td>globale Beschreibung des Bildes</td><td>Klassifizierung</td></tr>
+    <tr><td>Patch</td><td>lokale Beschreibung des jeweiligen Patches</td><td>Segmentierung</td></tr>
+  </tbody>
+</table>
+<p><strong>Abbildung F23:</strong> Patches → Linear Projection of Flattened Patches → Patch + Position Embedding (mit Extra-Token CLS an Position 0) → Transformer Encoder → MLP Head → Klasse. Ein Encoder-Block besteht aus Norm, Multi-Head Attention, Norm und MLP, jeweils mit überbrückender Addition. Der Block wird $L$-mal wiederholt.</p>
+<div class="box hinweis">
+  <div class="box-title">Hinweis zur Folie</div>
+  <p>F22 sagt, CLS und alle Patch-Token werden »nacheinander« durch den ViT verarbeitet. Gemeint ist die Reihenfolge in der Sequenz. Rechnerisch verarbeitet der Transformer alle Tokens gleichzeitig. Das ist genau die Parallelisierbarkeit von F21.</p>
+</div>
+
+<div data-viz="k8-vit" data-title="Patches, Tokens und Attention (Toy-Modell)">Das Bild wird hier zur Übersicht in nur $4 \times 4$ Patches geteilt. Vor die 16 Patch-Tokens kommt der CLS-Token, jeder Token bekommt seine Position. Ein Klick auf einen Patch macht ihn zur Query. Die Balken zeigen $\operatorname{softmax}(\mathbf q\cdot\mathbf k/\sqrt d)$ über alle Tokens. <strong>Spielzeugmodell, nicht trainiert:</strong> Query und Key sind einfach die mittlere Farbe und die Helligkeitsstreuung des Patches. Ähnliche Patches bekommen deshalb viel Gewicht, egal wie weit sie entfernt sind. Der CLS-Token ist hier ein Nullvektor und verteilt sein Gewicht gleichmäßig. Ein trainierter CLS lernt, die relevante Information zu sammeln.</div>
+
+<div class="box rechnen">
+  <div class="box-title">So rechnet man · Anzahl Tokens beim ViT (eigene Ergänzung)</div>
+  <p>Bild $224 \times 224 \times 3$, Patches $16 \times 16$.</p>
+  <ol>
+    <li>Patches pro Richtung: $224 / 16 = 14$. Anzahl Patches: $14^2 = 196$.</li>
+    <li>Mit CLS-Token: $196 + 1 = 197$ Tokens.</li>
+    <li>Länge eines geflatteten Patches vor der Projektion: $16 \cdot 16 \cdot 3 = 768$.</li>
+  </ol>
+</div>
+
+<h3 id="clip">Foundation Model CLIP <span class="folie">F24</span></h3>
+<p>ViTs ermöglichen die Darstellung abstrakter Repräsentationen. Ein Beispiel ist CLIP.</p>
+<ul>
+  <li><strong>Datensatz:</strong> Millionen Bilder mit Textbeschreibungen.</li>
+  <li>Training nähert Bild- und Text-Embedding des gleichen Paares an.</li>
+  <li>Gleichzeitig wird der Abstand zwischen Klassen maximiert.</li>
+</ul>
+<div class="box def">
+  <div class="box-title">Resultat: Language Grounding</div>
+  <p>Bild- und Textencoder projizieren in einen <strong>gemeinsamen Raum</strong>.</p>
+</div>
+<p><strong>Diskussion auf der Folie:</strong> Ist Sprache eine gute Repräsentation für robotische Anwendungen?</p>
+<div class="box hinweis">
+  <div class="box-title">Hinweis zur Folie</div>
+  <p>»Abstand zwischen Klassen« ist ungenau. CLIP hat keine Klassen. Kontrastives Training schiebt die Embeddings <strong>nicht zusammengehöriger Bild-Text-Paare</strong> im Batch auseinander. Die Abbildung auf F24 zeigt dazu die Matrix der Bild-Text-Ähnlichkeiten, deren Diagonale die richtigen Paare sind.</p>
+</div>
+<p><strong>Abbildung F24 (CLIP Training) in drei Schritten:</strong> (1) Kontrastives Vortraining mit Text-Encoder und Image-Encoder. (2) Aus Klassennamen wird ein Klassifikator gebaut, z. B. »A photo of a {object}«. (3) Zero-Shot-Vorhersage. Das Bild wird mit allen Klassentexten verglichen, der ähnlichste Text ist die Vorhersage.</p>
+
+<h2 id="vla">VLA-Roboterregelung <span class="folie">F26–F32</span></h2>
+
+<h3 id="vla-einfuehrung">Einführung <span class="folie">F26</span></h3>
+<table>
+  <thead><tr><th></th><th>Bisher</th><th>Heute</th></tr></thead>
+  <tbody>
+    <tr><td>Verfahren</td><td>bildbasierte Regelung, Visual Servoing</td><td>VLA-Regelung</td></tr>
+    <tr><td>Abbildung</td><td>Fehler aus Bildmerkmalen → Stellgröße</td><td>Bild + Sprache → Stellgröße</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li><strong>Aufgabe</strong> in natürlicher Sprache, z. B. »Stelle die Tasse auf den Teller«.</li>
+  <li><strong>Sensor:</strong> Kamerabild(er), optional Propriozeption.</li>
+  <li><strong>Ausgang:</strong> Roboteraktionen bzw. Trajektorien-Chunks.</li>
+</ul>
+<div class="box merk">
+  <div class="box-title">Aufbau in drei Bausteinen <span class="anzahl">3</span></div>
+  <ol>
+    <li><strong>LLM</strong> = Sprachverständnis durch Next-Token-Prediction</li>
+    <li><strong>VLM</strong> = LLM + Vision-Encoder (gemeinsamer Einbettungsraum)</li>
+    <li><strong>VLA</strong> = VLM + Action Head bzw. Policy → Stellgrößen</li>
+  </ol>
+  <p>Schema auf der Folie: VL-Encoder (Verarbeitung von Eingangsbildern) + LLM-Backbone (»Hausverstand«) bilden das VLM. Zusammen mit dem Action Head (Regler) ergibt sich das VLA.</p>
+</div>
+
+<h3 id="llm">Baustein LLM <span class="folie">F27</span></h3>
+<ul>
+  <li><strong>Large Language Model:</strong> Transformer-Decoder auf Textsequenzen.</li>
+  <li><strong>Training:</strong> Next-Token-Prediction auf großen Textkorpora.</li>
+  <li>→ <strong>Self-Supervised:</strong> Das Label ist das nächste Token im Text selbst.</li>
+</ul>
+<p><strong>Resultat:</strong> Statistische Sprachmodellierung skaliert zu »Fähigkeiten«, nämlich Anweisungen, Planen und Weltwissen aus Text. Es gibt wenig bis keinen Robotik-Bezug, also kein physisches bzw. räumliches Verständnis.</p>
+<p><strong>Limitation für die Robotik:</strong> kein direkter Sensorzugang (Bild, Kraft, Pose). Nächster Schritt ist, Sensorik (Vision) an Sprache zu koppeln. Das ist das VLM.</p>
+
+<h3 id="vlm">Baustein VLM <span class="folie">F28</span></h3>
+<p><strong>Vision Language Model</strong> = Vision-Encoder (z. B. CLIP) + Sprachmodell (LLM).</p>
+<ul>
+  <li>Bild → Token bzw. Embeddings, oft mit ViT.</li>
+  <li>Text → Token bzw. Embeddings mit dem LLM.</li>
+  <li>Gemeinsames Post-Training durch <strong>Visual Question Answering (VQA)</strong>.</li>
+</ul>
+<table>
+  <thead><tr><th>Modell</th><th>kann</th><th>kann nicht</th></tr></thead>
+  <tbody>
+    <tr><td>LLM</td><td>Anweisungen, Planen, Weltwissen (aus Text)</td><td>kein Sensorzugang, kein physisches bzw. räumliches Verständnis</td></tr>
+    <tr><td>VLM</td><td>Semantik: Objekte, Relationen, Anweisungen im Bildkontext</td><td>keine Stellgrößen für den Roboter, kein räumliches Verständnis</td></tr>
+    <tr><td>VLA</td><td>generiert Stellgrößen direkt aus Sensordaten, Bildern und Textanweisung</td><td>keine geometrischen Stabilitätsgarantien, Black Box (siehe F32)</td></tr>
+  </tbody>
+</table>
+<p>→ Für einen Regler fehlt dem VLM der <strong>Action Head (Policy)</strong>.</p>
+
+<h3 id="vla-architektur">VLA-Architektur <span class="folie">F29</span></h3>
+<div class="box def">
+  <div class="box-title">Definition</div>
+  <p>Ein <strong>VLA</strong> ist die Kombination aus einem Vision Language Model und einem neuronalen Regler (»Policy«). Es generiert die Stellgröße direkt aus der Textanweisung. Input sind Sensordaten, Bilder und Textanweisung. Output sind Stellgrößen.</p>
+</div>
+<p><strong>Abbildung F29 (SmolVLA):</strong></p>
+<ul>
+  <li>Oberer Teil, beschriftet mit »Supervised Learning (Vortraining)« und »System 1«: Roboterzustand (lineare Projektion), Bildaufnahmen (Vision Language Encoder SigLIP) und Textanweisung (SmolLM2 Text Encoder) gehen in einen SmolLM2 Language Decoder. Er liefert eine latente Repräsentation $c$ der zu lösenden Aufgabe. Langsames Reasoning, generiert Zwischenziele. SmolVLA 350M Parameter, Figure AI 8B Parameter mit rund 10 Hz.</li>
+  <li>Unterer Teil, beschriftet mit »Reinforcement Learning (Policy Training)« und »System 2«: Die Policy $v_\theta(x, t, c)$ wird von $t = 0$ bis $t = n$ mehrfach mit gleichen Gewichten angewendet und integriert. Aus Rauschen $x_0$ entsteht so die Stellgröße $x_n$. Hochfrequente Regelung direkt zum aktuellen Ziel. SmolVLA 100M Parameter, Figure AI 80M Parameter mit rund 200 Hz.</li>
+</ul>
+<div class="box hinweis">
+  <div class="box-title">Hinweise zur Abbildung</div>
+  <ul>
+    <li>Die Abbildung nennt den langsamen Teil »System 1« und den schnellen »System 2«. In der zitierten Figure-AI-Quelle (Helix) ist es umgekehrt: System 2 ist das langsame VLM, System 1 die schnelle Policy.</li>
+    <li>Die Abbildung beschriftet den unteren Teil mit »Reinforcement Learning (Policy Training)«. F30 sagt dagegen, der Action Head wird supervised durch Behaviour Cloning gelernt und RL ist optional. Für die Prüfung F30 verwenden.</li>
+  </ul>
+</div>
+
+<h3 id="vla-training">VLA-Training <span class="folie">F30</span></h3>
+<p>Die Bausteine werden unterschiedlich gelernt.</p>
+<table>
+  <thead><tr><th>Baustein</th><th>Lernart</th><th>Daten</th></tr></thead>
+  <tbody>
+    <tr><td>LLM</td><td>Self-Supervised</td><td>Next-Token auf Text</td></tr>
+    <tr><td>Vision- bzw. VLM-Teil</td><td>Supervised bzw. kontrastiv</td><td>Bild-Text-Paare</td></tr>
+    <tr><td>Action Head</td><td>Supervised Imitation (Behaviour Cloning)</td><td>Demonstrationen</td></tr>
+    <tr><td>optional</td><td>Reinforcement Learning</td><td>Human Feedback beim LLM, in Simulation beim VLA</td></tr>
+  </tbody>
+</table>
+<div class="box formel">
+  <div class="box-title">Demonstration beim Behaviour Cloning</div>
+  $$(o_t,\ \ell) \mapsto a_t$$
+  <ul class="symbole">
+    <li>$o_t$ Beobachtung zum Zeitpunkt $t$</li>
+    <li>$\ell$ Sprache (Anweisung)</li>
+    <li>$a_t$ Aktion zum Zeitpunkt $t$</li>
+  </ul>
+</div>
+<p><strong>Praxis (RT-2 und Ähnliche):</strong></p>
+<ul>
+  <li>vortrainiertes VLM + Fine-Tuning auf Robotertrajektorien</li>
+  <li>Aktionen werden oft als Tokens bzw. kontinuierliche Chunks modelliert</li>
+</ul>
+<p>→ <strong>Ein Modell, mehrere Lernarten gestapelt.</strong></p>
+
+<h3 id="pi07">State of the Art: π<sub>0.7</sub> <span class="folie">F31</span></h3>
+<ul>
+  <li>π<sub>0.7</sub> von Physical Intelligence besteht aus VLM-Backbone + Action Expert.</li>
+  <li>Training auf vielen Tasks und Roboterplattformen → anwendbar auf viele Aufgaben bzw. Embodiments.</li>
+</ul>
+<div class="box merk">
+  <div class="box-title">π<sub>0.7</sub>: Open-World-Generalisierung <span class="anzahl">3</span></div>
+  <ol>
+    <li>sprachliche Zerlegung in semantische Teilaufgaben</li>
+    <li>Co-Training mit Roboter- und Webdaten</li>
+    <li>Haushaltsaufgaben in unbekannten Umgebungen</li>
+  </ol>
+  <p><strong>Aber: Generalisierung ≠ beliebig.</strong> Trainings- und Testverteilung müssen ähnlich sein.</p>
+</div>
+<p><strong>Abbildung F31:</strong> π<sub>0.7</sub> bekommt Sprache und Beobachtung und erzeugt daraus Aktionen. Im Bild schneidet ein Roboter eine Zucchini nach der Anweisung »cut the zucchini, make no mistakes«.</p>
+
+<h3 id="so-what-vla">So What? <span class="folie">F32</span></h3>
+<p><strong>Diskussion auf der Folie:</strong> Welche Lernarten stecken in einem VLA? Antwort nach F30: Self-Supervised (LLM), Supervised bzw. kontrastiv (Vision/VLM), Supervised Imitation (Action Head), optional Reinforcement Learning.</p>
+<div class="box merk">
+  <div class="box-title">Vorteile <span class="anzahl">2</span></div>
+  <ol>
+    <li>Aufgabenstellung in natürlicher Sprache, Multi-Task, LLM-Prior</li>
+    <li>eine Policy statt vieler händisch modellierter Servos</li>
+  </ol>
+</div>
+<div class="box merk">
+  <div class="box-title">Nachteile und Risiken <span class="anzahl">2</span></div>
+  <ol>
+    <li>datenhungrig, Umgang mit Domain Shift (!), Verifizierung und Sicherheit</li>
+    <li>keine geometrischen Stabilitätsgarantien wie z. B. beim klassischen Visual Servoing</li>
+  </ol>
+</div>
+<table>
+  <thead><tr><th>Visual Servoing</th><th>VLA</th></tr></thead>
+  <tbody>
+    <tr><td>explizite Bildfehler</td><td>semantisch flexibel</td></tr>
+    <tr><td>oft lokal präzise</td><td>»Black Box«-Regler</td></tr>
+    <tr><td>interpretierbar</td><td>keine geometrischen Stabilitätsgarantien</td></tr>
+  </tbody>
+</table>
+<p>→ <strong>Ergänzung, kein Ersatz.</strong> Hybridansätze sind interessant.</p>
+
+<h2 id="kurzfragen">Kurzfragen zum Kapitel</h2>
+<div class="kurzfrage">
+  <div class="q">Warum kann ein MLP ohne Aktivierungsfunktion nur lineare Funktionen darstellen?</div>
+  <div class="reveal">Jede Schicht ist eine lineare Transformation $W\mathbf x + \mathbf b$. Hintereinander geschaltet ergibt sich wieder eine lineare Transformation $W'\mathbf x + \mathbf b'$, also eine Linearkombination linearer Funktionen. Erst eine nichtlineare Aktivierung $\sigma$ wie ReLU oder Tanh nach jeder Schicht macht nichtlineare Zusammenhänge möglich: $\mathbf h = \sigma(W\mathbf x + \mathbf b)$.</div>
+</div>
+<div class="kurzfrage">
+  <div class="q">Wofür werden Trainings-, Validierungs- und Testset verwendet?</div>
+  <div class="reveal">Trainingsset: Parameter anpassen. Validierungsset: Hyperparameter anpassen, unabhängig vom Training. Testset: Performance auf ungesehenen Daten testen, unabhängig von beiden. Achtung: In der Literatur sind Validierungs- und Testset oft umgekehrt benannt.</div>
+</div>
+<div class="kurzfrage">
+  <div class="q">Gib die Update-Regel von Gradient Descent an. Was passiert bei zu großer Lernrate?</div>
+  <div class="reveal">$\theta_{t+1} = \theta_t - \eta\nabla_\theta L(\theta_t)$. Bei zu großem $\eta$ springt der Schritt über das Minimum hinaus. Der Pfad schwingt und kann divergieren.</div>
+</div>
+<div class="kurzfrage">
+  <div class="q">Warum ersetzt Attention die Faltung, wenn globale Zusammenhänge wichtig sind?</div>
+  <div class="reveal">Ein Kernel sieht pro Schicht nur eine lokale Region. Globale Zusammenhänge entstehen erst indirekt über viele Schichten. Attention berechnet mit $\operatorname{softmax}(QK^\top/\sqrt{d_k})V$ Gewichte zwischen allen Token-Paaren. So entstehen globale Abhängigkeiten in einer Schicht.</div>
+</div>
+<div class="kurzfrage">
+  <div class="q">Aus welchen drei Bausteinen besteht ein VLA und wie wird jeder gelernt?</div>
+  <div class="reveal">LLM: Self-Supervised durch Next-Token-Prediction auf Text. Vision-Encoder bzw. VLM: Supervised bzw. kontrastiv auf Bild-Text-Paaren, Post-Training mit VQA. Action Head: Supervised Imitation (Behaviour Cloning) mit $(o_t, \ell) \mapsto a_t$. Optional kommt Reinforcement Learning dazu.</div>
+</div>
+<p><a class="btn" href="../fragen.html#k8">Alle Fragen zu Kapitel 8 üben →</a></p>
+
+<div class="footer">Zusammenfassung von Foliensatz 8 Deep Learning (Neuberger, Pammer, Schwaiger, Seyser). Folienangaben beziehen sich auf die Nummer in der Fußzeile. Eigene Ergänzungen sind violett markiert.</div>
+</main>
+</div>
+<script src="../vendor/katex/katex.min.js"></script>
+<script src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script src="../assets/core.js"></script>
+<script src="../assets/viz/k8.js"></script>
+</body>
+</html>

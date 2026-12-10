@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>K2 Grundlagen der Bildverarbeitung · MVSR Prüfung</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f7b8a'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='white'%3EM%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-page="skript" data-root="../" data-kapitel="2">
+<div class="page">
+<aside class="toc"></aside>
+<main>
+
+<div class="kicker">Kapitel 2 · Foliensatz 2</div>
+<h1>Grundlagen der Bildverarbeitung</h1>
+<p class="lead">Wie kommt man von Pixeln zu brauchbaren Merkmalen? Kernels glätten, schärfen und finden Kanten. Schwellwerte trennen Bereiche. Konturen machen aus Pixeln Regionen.</p>
+
+<h2 id="warum">Warum Bildverarbeitung für Robotik? <span class="folie">F2–F4</span></h2>
+<p>Roboter müssen ihre Umgebung wahrnehmen, um zu handeln. Der klassische Sensor ist die Kamera. Sie ist günstig, vielseitig und liefert reichhaltige Information. <span class="folie">F2</span></p>
+<div class="box merk">
+  <div class="box-title">Typische Aufgaben <span class="anzahl">4</span></div>
+  <ol>
+    <li>Objekte erkennen und greifen</li>
+    <li>Linien oder Markierungen folgen</li>
+    <li>Hindernisse erkennen und ausweichen</li>
+    <li>Landmarken für Navigation finden</li>
+  </ol>
+</div>
+<p>Ein Kamerabild enthält oft mehr Information als benötigt. <span class="folie">F3</span></p>
+<div class="box merk">
+  <div class="box-title">Typische Features für die Robotik <span class="anzahl">4</span></div>
+  <ol>
+    <li>Helligkeitsmaxima (z. B. Reflektoren, Lampen)</li>
+    <li>bestimmte Farbbereiche (z. B. farbige Marker)</li>
+    <li>Kanten und Linien (z. B. Fahrbahnmarkierungen)</li>
+    <li>glatte Regionen ohne Störung (für stabile Messung)</li>
+  </ol>
+</div>
+<p>Rohdaten sind oft unbrauchbar. Ein Kamerabild ist nur ein Array von Pixelwerten. F4 wiederholt die Liste mit leicht anderen Beispielen. Dort heißen die glatten Regionen »uniforme Regionen (stabil messen, entrauschen)«. <strong>Frage:</strong> Wie kommen wir von Pixeln zu diesen Features? <span class="folie">F4</span></p>
+
+<h2 id="sensor">Was der Sensor liefert <span class="folie">F5</span></h2>
+<p><strong>Ideal:</strong> Jedes Pixel zeigt exakt die Lichtintensität der Szene.</p>
+<div class="box merk">
+  <div class="box-title">Realität <span class="anzahl">5</span></div>
+  <ol>
+    <li>thermisches Rauschen (zufällige Pixelwerte)</li>
+    <li>Quantisierungsfehler (8 Bit, nur 256 Stufen)</li>
+    <li>Bayer-Interpolation (Farben berechnet, nicht gemessen)</li>
+    <li>unscharfe Kanten durch Bewegung oder Fokus</li>
+    <li>Qualitätsverlust durch Abspeichern der Bilder in komprimierten Formaten</li>
+  </ol>
+</div>
+
+<h2 id="formate">Bildformate und Kompression <span class="folie">F6–F8</span></h2>
+<p>Bilder werden selten als rohes Pixel-Array gespeichert. <span class="folie">F6</span></p>
+<table>
+  <thead><tr><th>Format</th><th>Eigenschaften laut Folie</th></tr></thead>
+  <tbody>
+    <tr><td>Bitmap (BMP)</td><td>unkomprimiert oder einfach komprimiert, sehr groß, aber verlustfrei</td></tr>
+    <tr><td>JPEG / JPG</td><td>verlustbehaftet, sehr weit verbreitet, stark komprimierbar</td></tr>
+    <tr><td>WebP</td><td>modernes Format (Google), verlustfrei <em>und</em> verlustbehaftet möglich, meist kleiner als JPEG bei gleicher Qualität</td></tr>
+    <tr><td>PNG</td><td>verlustfrei, unterstützt Transparenz, gut für Masken und Debug-Bilder</td></tr>
+  </tbody>
+</table>
+<div class="box merk">
+  <div class="box-title">Für uns relevant</div>
+  <p>Sobald das Bild im Speicher liegt (OpenCV-Mat oder NumPy-Array), ist das ursprüngliche Dateiformat egal. Wir arbeiten mit Pixelwerten.</p>
+</div>
+
+<h3 id="kompression">Warum funktioniert verlustbehaftete Kompression? <span class="folie">F7</span></h3>
+<p>Das menschliche Auge ist deutlich empfindlicher für <strong>Helligkeit</strong> als für <strong>Farbe</strong>.</p>
+<div class="box merk">
+  <div class="box-title">Prinzip <span class="anzahl">3</span></div>
+  <ol>
+    <li>Helligkeitsinformation (Luminanz) wird genauer gespeichert.</li>
+    <li>Farbinformation (Chrominanz) wird stärker reduziert (Chroma-Subsampling).</li>
+    <li>Feinheiten, die wir sowieso nicht wahrnehmen, werden verworfen.</li>
+  </ol>
+  <p>Man entfernt bewusst Information, die für das menschliche Sehen irrelevant ist.</p>
+</div>
+<div class="box merk">
+  <div class="box-title">Grobes Prinzip JPEG <span class="anzahl">5</span></div>
+  <ol>
+    <li>Bild in Blöcke zerlegen</li>
+    <li>Frequenztransformation (DCT)</li>
+    <li>Quantisierung (hohe Frequenzen stärker)</li>
+    <li>Chroma-Subsampling</li>
+    <li>Entropie-Codierung</li>
+  </ol>
+  <p>Ergebnis: deutlich kleinere Datei, aber Artefakte an Kanten möglich.</p>
+</div>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung</div>
+  <p>Die Blöcke sind bei JPEG 8 × 8 Pixel groß. In der üblichen Darstellung kommt die Farbumrechnung nach YCbCr mit dem Chroma-Subsampling vor der DCT. Die Folie listet das Subsampling als vierten Schritt. Für die Prüfung die Folienreihenfolge verwenden.</p>
+</div>
+
+<h3 id="kompression-robotik">Kompression und Robotik <span class="folie">F8</span></h3>
+<table>
+  <thead><tr><th>Vorteile</th><th>Nachteile für uns</th><th>Praxis-Empfehlung</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>weniger Speicher<br>schnellere Übertragung (wichtig bei Kameras / ROS)</td>
+      <td>Kompressionsartefakte (besonders an Kanten)<br>können Thresholding und Kantendetektion stören<br>Farbverschiebungen möglich</td>
+      <td>Debug / Masken → PNG<br>Kamera-Streams → oft JPEG (aber Qualität beachten)<br>wenn möglich Rohdaten oder verlustfrei arbeiten</td>
+    </tr>
+  </tbody>
+</table>
+<div class="box merk">
+  <div class="box-title">Merksatz</div>
+  <p>Kompression ist ein Kompromiss zwischen Dateigröße und Informationsgehalt. Für klassische Bildverarbeitung wollen wir möglichst wenig verlieren.</p>
+</div>
+
+<h2 id="ansaetze">Ansätze zur Bildverarbeitung <span class="folie">F9–F10</span></h2>
+<table>
+  <thead><tr><th>Klassische Bildverarbeitung</th><th>Maschinelles Lernen / Deep Learning</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>handgefertigte Regeln und Filter<br>Kernels, Schwellenwerte, Konturen<br>schnell, interpretierbar, deterministisch<br>Fokus dieser Einheit</td>
+      <td>neuronale Netze lernen Features aus Daten<br>YOLO, U-Net, CNNs für Segmentierung<br>leistungsstark, aber rechenintensiv, viele Daten nötig<br>kommt in späteren Einheiten</td>
+    </tr>
+  </tbody>
+</table>
+<p>Die Abbildung auf F9 fragt »Was eignet sich als Merkmal?« und steigert von jedem Pixel über Kanten und Deskriptoren bis zum Foundation Model.</p>
+<div class="box merk">
+  <div class="box-title">Klassische Pipeline <span class="anzahl">3</span> <span class="folie">F10</span></div>
+  <ol>
+    <li><strong>Kernels:</strong> lokale Filter zur Glättung, Schärfung und Kantenfindung</li>
+    <li><strong>Segmentierung:</strong> Farb- und Helligkeitsschwellen zur Regionenisolation</li>
+    <li><strong>Ergebnis:</strong> binäre Masken und Konturen für die Regelung</li>
+  </ol>
+</div>
+
+<h2 id="kernels">Kernels <span class="folie">F11–F17</span></h2>
+<h3 id="nachbarschaft">Lokale Nachbarschaften <span class="folie">F11</span></h3>
+<p>Ein einzelnes Pixel ist nur eine Zahl. Die Umgebung eines Pixels enthält aber Struktur.</p>
+<div class="box merk">
+  <div class="box-title">Was die Umgebung verrät <span class="anzahl">3</span></div>
+  <ol>
+    <li>Ist die Umgebung ähnlich? → Region</li>
+    <li>Ändert sich die Umgebung stark? → Kante</li>
+    <li>Gibt es eine Richtung? → Textur / Linie</li>
+  </ol>
+  <p>Schlussfolgerung: Wir betrachten Pixel im Kontext ihrer Nachbarn.</p>
+</div>
+
+<h3 id="kernel-def">Was ist ein Kernel? <span class="folie">F12–F14</span></h3>
+<div class="box def">
+  <div class="box-title">Definition</div>
+  <p>Ein <strong>Kernel</strong> ist eine mathematische Operation, die über lokale Bildinhalte berechnet wird. <span class="folie">F12</span> Er ist eine kleine Gewichtsmatrix, die über das Bild gleitet und an jeder Position eine gewichtete Summe berechnet. <span class="folie">F14</span></p>
+</div>
+<div class="box formel">
+  <div class="box-title">Formel · Kernel als diskrete Faltung <span class="folie">F13</span></div>
+  $$\left(\begin{bmatrix} a & b & c \\ d & e & f \\ g & h & i \end{bmatrix} * \begin{bmatrix} 1 & 2 & 3 \\ 4 & 5 & 6 \\ 7 & 8 & 9 \end{bmatrix}\right)_{[2,2]} = i\cdot1 + h\cdot2 + g\cdot3 + f\cdot4 + e\cdot5 + d\cdot6 + c\cdot7 + b\cdot8 + a\cdot9$$
+  <ul class="symbole">
+    <li>links die 3 × 3-Bildregion mit den Intensitäten $a \dots i$, rechts der Kernel</li>
+    <li>$[2,2]$ Ausgangswert am Zentrum der Region</li>
+    <li>Das Filterfenster wird pixelweise über das Bild geschoben und berechnet an jeder Position das Skalarprodukt aus Bildintensitäten und Kernelgewichten.</li>
+  </ul>
+</div>
+<div class="box hinweis">
+  <div class="box-title">Achtung · Faltung oder Korrelation?</div>
+  <p><strong>Folie:</strong> Die Formel multipliziert $a$ mit 9 und $i$ mit 1. Der Kernel wird also um 180° gedreht. Das ist die echte <strong>Faltung</strong>. Der Text spricht vom »Skalarprodukt«, was ohne Drehung einer <strong>Korrelation</strong> entspricht.</p>
+  $$\text{Faltung: } O = \sum_{i,j} I(x - i,\ y - j)\,K(i, j) \qquad \text{Korrelation: } O = \sum_{i,j} I(x + i,\ y + j)\,K(i, j)$$
+  <p><strong>Literatur und OpenCV:</strong> <code>cv2.filter2D</code> rechnet die Korrelation ohne Drehung. Für symmetrische Kernels (Box, Gauß, Schärfen) sind beide gleich. Beim Sobel-Kernel wechselt das Vorzeichen. Mit $a \dots i = 1 \dots 9$ ergibt die Folienformel 165, die Korrelation 285. In der Prüfung die Folienformel hinschreiben.</p>
+</div>
+
+<h3 id="kernel-typen">Typische Kernels <span class="folie">F14–F16</span></h3>
+<table>
+  <thead><tr><th>Kernel</th><th>Matrix</th><th>Wirkung laut Folie</th></tr></thead>
+  <tbody>
+    <tr><td>Identity</td><td>$\begin{bmatrix} 0&0&0\\0&1&0\\0&0&0\end{bmatrix}$</td><td>Keine Veränderung. Baseline zum Vergleich.</td></tr>
+    <tr><td>Box Blur</td><td>$\frac19\begin{bmatrix} 1&1&1\\1&1&1\\1&1&1\end{bmatrix}$</td><td>Gleichgewichtete Mittelung. Rauschen reduziert. Uniforme Bereiche stabilisieren, Störungen unterdrücken.</td></tr>
+    <tr><td>Gaussian Blur</td><td>$\frac1{16}\begin{bmatrix} 1&2&1\\2&4&2\\1&2&1\end{bmatrix}$</td><td>Gewichtung fällt zur Mitte. Natürlichere Glättung.</td></tr>
+    <tr><td>Sharpening</td><td>$\begin{bmatrix} 0&-1&0\\-1&5&-1\\0&-1&0\end{bmatrix}$</td><td>Kanten verstärken, Details hervorheben, für präzisere Detektion</td></tr>
+    <tr><td>Edge (Sobel)</td><td>$\begin{bmatrix} -1&0&1\\-2&0&2\\-1&0&1\end{bmatrix}$</td><td>Übergänge extrahieren, Struktur finden</td></tr>
+  </tbody>
+</table>
+<p>Je nach Kernelgewichten extrahiert man gezielt unterschiedliche Features. <span class="folie">F14</span></p>
+<div class="box hinweis">
+  <div class="box-title">Achtung · »Gewichtung fällt zur Mitte«</div>
+  <p><strong>Folie F15:</strong> Beim Gauß-Kernel »fällt die Gewichtung zur Mitte«. <strong>Gemeint ist:</strong> Das Gewicht ist in der Mitte am größten (4) und fällt nach außen ab (2, dann 1). So in der Prüfung formulieren.</p>
+</div>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · Gewichtssummen</div>
+  <ul>
+    <li>Box, Gauß und Schärfen haben die Gewichtssumme 1. Die mittlere Helligkeit bleibt erhalten.</li>
+    <li>Sobel hat die Summe 0. Auf einer gleichmäßigen Fläche ergibt er 0. Er reagiert nur auf Änderungen in $x$-Richtung, also auf senkrechte Kanten.</li>
+    <li>Schärfen ist »Identität + (Identität − Mittelung)«. Es verstärkt den Unterschied zur Umgebung.</li>
+    <li>Am Bildrand fehlen Nachbarn. Man lässt den Rand weg oder ergänzt ihn (OpenCV spiegelt standardmäßig).</li>
+  </ul>
+</div>
+
+<h3 id="median">Entrauschen mit dem Medianfilter <span class="folie">F17</span></h3>
+<p>F17 zeigt ein Bild mit Salt-and-Pepper-Rauschen und das Ergebnis eines Medianfilters (5 × 5). Die einzelnen weißen und schwarzen Punkte verschwinden, Kanten bleiben scharf.</p>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · Medianfilter</div>
+  <p>Der Medianfilter ist <strong>kein</strong> Kernel mit Gewichten. Er sortiert alle Werte im Fenster und nimmt den mittleren. Ein einzelner Ausreißer landet am Rand der Sortierung und fällt heraus. Eine Mittelung würde ihn dagegen nur verschmieren.</p>
+</div>
+
+<div data-viz="k2-faltung" data-title="Faltung Schritt für Schritt" data-badge="Animation">Das orange Fenster läuft über ein 7 × 7-Bild mit einer senkrechten Kante, einem weißen Ausreißer (250) und einem schwarzen (0). In der Mitte stehen die Gewichte, die Produkte und die Summe. Ein Klick ins Eingabebild setzt das Fenster. Box und Gauß verschmieren die Ausreißer. Der Median entfernt sie. Sobel x zeigt nur an der Kante große Werte. Mit und ohne Spiegeln sieht man den Vorzeichenwechsel bei Sobel.</div>
+
+<div class="box rechnen">
+  <div class="box-title">So rechnet man · Kernels auf einem 3 × 3-Ausschnitt (eigenes Beispiel)</div>
+  <p>Gegeben ist der Ausschnitt $P = \begin{bmatrix} 50&50&100\\50&60&100\\50&50&100\end{bmatrix}$. Gesucht ist der Ausgangswert am Zentrum.</p>
+  <ol>
+    <li><strong>Box:</strong> Summe aller Werte $= 610$. Ergebnis $610/9 = 67{,}8$.</li>
+    <li><strong>Gauß:</strong> $1\cdot50 + 2\cdot50 + 1\cdot100 + 2\cdot50 + 4\cdot60 + 2\cdot100 + 1\cdot50 + 2\cdot50 + 1\cdot100 = 1040$. Ergebnis $1040/16 = 65$.</li>
+    <li><strong>Schärfen:</strong> $5\cdot60 - (50 + 50 + 100 + 50) = 300 - 250 = 50$.</li>
+    <li><strong>Sobel x ohne Spiegeln:</strong> $(100 - 50) + 2(100 - 50) + (100 - 50) = 200$. Mit Spiegeln wie auf F13 ergibt sich $-200$.</li>
+    <li><strong>Median:</strong> sortiert $50, 50, 50, 50, \mathbf{50}, 60, 100, 100, 100$. Der fünfte Wert ist $50$.</li>
+  </ol>
+  <p>Deutung: Rechts ist es heller. Sobel liefert einen großen Betrag. Die Glättungen liegen zwischen 50 und 100.</p>
+</div>
+
+<h2 id="segmentierung">Segmentierung <span class="folie">F18–F26</span></h2>
+<div class="box def">
+  <div class="box-title">Definition</div>
+  <p>Ein Bild besteht aus vielen einzelnen Pixeln. Bei der <strong>Segmentierung</strong> teilt man die Pixel eines Bildes in unterschiedliche Bereiche oder Klassen ein. Frage: Welche Pixel gehören zusammen? <span class="folie">F18</span></p>
+</div>
+<div class="box merk">
+  <div class="box-title">Beispiele <span class="anzahl">4</span></div>
+  <ol>
+    <li>Hintergrund oder Objekt</li>
+    <li>Straße oder Umgebung</li>
+    <li>Werkstück oder Förderband</li>
+    <li>Pflanze oder Boden</li>
+  </ol>
+</div>
+<p>Segmentierung ist eine Entscheidung pro Pixel. Jeder Pixel erhält eine Bedeutung oder Zugehörigkeit. Input ist das Kamerabild, Output eine Maske. <span class="folie">F19</span></p>
+<div class="box formel">
+  <div class="box-title">Formel · binäre Segmentierung</div>
+  $$M(x, y) = \begin{cases} 1 & \text{gehört zum gesuchten Bereich} \\ 0 & \text{gehört nicht dazu}\end{cases}$$
+</div>
+<div class="box merk">
+  <div class="box-title">Warum segmentieren wir? <span class="anzahl">4</span> <span class="folie">F20</span></div>
+  <ol>
+    <li>Wo befindet sich das Werkstück?</li>
+    <li>Welche Pixel gehören zu einer Fahrbahn?</li>
+    <li>Wo befindet sich ein farbiger Marker?</li>
+    <li>Welche Bereiche gehören zu einem Hindernis?</li>
+  </ol>
+  <p>Segmentierung reduziert ein komplexes Bild auf die für unsere Aufgabe relevanten Bereiche.</p>
+</div>
+
+<h3 id="klass-det-seg">Klassifikation, Detektion, Segmentierung <span class="folie">F21–F25</span></h3>
+<p>Nicht jede Bildanalyse ist Segmentierung.</p>
+<ul>
+  <li><strong>Klassifikation</strong> <span class="folie">F22</span>: Was ist im Bild? Bild → Klasse. Meist wird das gesamte Bild betrachtet. Ergebnis ist eine Klasse wie Hund, Katze, Auto oder Werkstück. Wo sich das Objekt befindet, weiß man danach nicht.</li>
+  <li><strong>Objektdetektion</strong> <span class="folie">F23</span>: Was und wo? Bild → Box. Ergebnis sind Klasse, Position und Bounding Box $(x, y, w, h)$. Die genaue Form des Objekts kennt man nicht.</li>
+  <li><strong>Segmentierung</strong> <span class="folie">F24</span>: Welche Pixel? Bild → Maske. Die Zugehörigkeit einzelner Pixel wird bestimmt. Man erhält die genaue Form eines Bereichs als binäre oder mehrklassige Maske.</li>
+</ul>
+<table>
+  <thead><tr><th></th><th>Klassifikation</th><th>Detektion</th><th>Segmentierung</th></tr></thead>
+  <tbody>
+    <tr><td>Was?</td><td>✓</td><td>✓</td><td>✓</td></tr>
+    <tr><td>Wo ungefähr?</td><td>–</td><td>✓</td><td>✓</td></tr>
+    <tr><td>Welche Pixel?</td><td>–</td><td>–</td><td>✓</td></tr>
+    <tr><td>Ergebnis</td><td>Klasse</td><td>Bounding Box</td><td>Maske</td></tr>
+  </tbody>
+</table>
+<p>Je genauer wir die Position beschreiben wollen, desto detaillierter wird unser Ergebnis. <span class="folie">F25</span></p>
+<div class="box merk">
+  <div class="box-title">Wie können wir segmentieren? <span class="anzahl">3</span> <span class="folie">F26</span></div>
+  <ol>
+    <li><strong>Helligkeit:</strong> Ist ein Pixel heller oder dunkler als ein Schwellenwert?</li>
+    <li><strong>Farbe:</strong> Liegt die Farbe eines Pixels in einem bestimmten Bereich?</li>
+    <li><strong>Gelernte Features:</strong> Ein Modell lernt, welche Pixel zu einer Klasse gehören.</li>
+  </ol>
+  <p>Die Einheit beginnt mit der einfachsten Variante, der Segmentierung über Pixelwerte und Schwellenwerte.</p>
+</div>
+
+<h2 id="logo">Schwellwerte am FHTW-Logo <span class="folie">F27–F33</span></h2>
+<p>Ziel ist es, Teile des FHTW-Logos zu erkennen. Die Farben des Logos sind bekannt. Man analysiert einen Farbkanal und definiert einen Schwellenwert. <span class="folie">F27</span></p>
+
+<h3 id="rgb-threshold">Thresholding im RGB-Raum <span class="folie">F28–F29</span></h3>
+<p>Gesucht ist der graue »TECHNIKUM«-Teil. Erste Annahme: Grau bedeutet, dass alle drei Kanäle ungefähr gleich stark vertreten sind. Also wird der Threshold in allen drei Kanälen auf 128 gesetzt.</p>
+<pre><code>import cv2
+import numpy as np
+
+img = cv2.imread("image.png")
+if img is None:
+    raise FileNotFoundError("image.png nicht gefunden")
+
+b, g, r = cv2.split(img)
+
+THRESH_B = 128
+THRESH_G = 128
+THRESH_R = 128
+
+_, mask_b = cv2.threshold(b, THRESH_B, 255, cv2.THRESH_BINARY)
+_, mask_g = cv2.threshold(g, THRESH_G, 255, cv2.THRESH_BINARY)
+_, mask_r = cv2.threshold(r, THRESH_R, 255, cv2.THRESH_BINARY)
+
+mask = cv2.bitwise_and(mask_b, mask_g)
+mask = cv2.bitwise_and(mask, mask_r)
+
+result = cv2.bitwise_and(img, img, mask=mask)
+
+cv2.imwrite("mask.png", mask)
+cv2.imwrite("filtered.png", result)</code></pre>
+<ul>
+  <li><code>cv2.imread</code> liefert die Kanäle in der Reihenfolge B, G, R. Deshalb heißt es <code>b, g, r = cv2.split(img)</code>.</li>
+  <li><code>cv2.threshold</code> mit <code>THRESH_BINARY</code> setzt Pixel über dem Schwellwert auf 255, alle anderen auf 0.</li>
+  <li>Die beiden <code>bitwise_and</code> verknüpfen die drei Kanalmasken. Nur Pixel, die in allen drei Kanälen über 128 liegen, bleiben 255.</li>
+  <li><code>bitwise_and(img, img, mask=mask)</code> behält das Originalbild dort, wo die Maske 255 ist. Sonst wird es schwarz.</li>
+</ul>
+<div class="box hinweis">
+  <div class="box-title">Achtung · F28 sagt »werden weiß«</div>
+  <p><strong>Folie:</strong> »Alle Teile des Bildes, welche nicht in allen 3 Kanälen mindestens einen Helligkeitswert von 128 haben, werden weiß.« <strong>Laut Code</strong> ist es umgekehrt. Diese Pixel bekommen in der Maske 0 und werden im Ergebnis <strong>schwarz</strong>. Weiß bleiben nur Pixel über 128 in allen Kanälen, im Logo also der helle Hintergrund und die weiße Schrift. Das zeigt auch die Abbildung auf F28. Außerdem prüft <code>THRESH_BINARY</code> »größer als 128«, nicht »mindestens 128«. In der Prüfung nach dem Code argumentieren.</p>
+</div>
+<p>Mit nur einem Schwellenwert ist der TECHNIKUM-Teil schwer zu isolieren. Deshalb setzt man einen minimalen und einen maximalen Schwellwert. <span class="folie">F30</span></p>
+
+<h3 id="inrange">Segmentieren mit Wertebereichen <span class="folie">F31–F32</span></h3>
+<div class="box formel">
+  <div class="box-title">Formel · Wertebereich je Kanal <span class="folie">F31</span></div>
+  $$R_{min} < R < R_{max}, \qquad G_{min} < G < G_{max}, \qquad B_{min} < B < B_{max}$$
+  <ul class="symbole">
+    <li>Pixel innerhalb des Bereichs werden ausgewählt.</li>
+    <li>Pixel außerhalb des Bereichs werden verworfen.</li>
+    <li>Damit lassen sich gezielt Farben isolieren.</li>
+  </ul>
+</div>
+<p>OpenCV bietet dafür <code>inRange()</code>. Für jeden Pixel wird $\text{lower} \le \text{pixel} \le \text{upper}$ geprüft. <span class="folie">F32</span></p>
+<pre><code>lower = np.array([100, 100, 100])
+upper = np.array([180, 180, 180])
+mask = cv2.inRange(img, lower, upper)</code></pre>
+<p>Die Abbildung auf F32 zeigt das Ergebnis. Der graue TECHNIKUM-Balken wird jetzt gefunden. Die graue Schrift »University of Applied Sciences« liegt aber ebenfalls im Bereich und landet mit in der Maske. Der grüne FH-Balken, der blaue WIEN-Balken und der weiße Hintergrund fallen heraus. <span class="folie">F32–F33</span></p>
+<div class="box hinweis">
+  <div class="box-title">Achtung · echte oder unechte Ungleichung</div>
+  <p><strong>F31</strong> schreibt $R_{min} < R < R_{max}$. <strong>F32 und OpenCV</strong> prüfen $\text{lower} \le \text{pixel} \le \text{upper}$, die Grenzen gehören also dazu. Ein Pixel mit genau $R = 100$ wird von <code>inRange</code> ausgewählt.</p>
+</div>
+
+<h3 id="maske">Binäre Maske <span class="folie">F33</span></h3>
+<p>Das Ergebnis der Segmentierung ist zunächst kein neues Farbbild, sondern eine binäre Maske.</p>
+<div class="box formel">
+  <div class="box-title">Formel · Maske in OpenCV</div>
+  $$M(x, y) = \begin{cases} 255 & \text{Pixel passt} \\ 0 & \text{Pixel passt nicht}\end{cases}$$
+  <p>Auf F19 steht dieselbe Maske mit den Werten 1 und 0. OpenCV speichert sie als 8-Bit-Bild mit 255 und 0.</p>
+</div>
+<div class="box merk">
+  <div class="box-title">Wichtig</div>
+  <p>Wir haben Pixel klassifiziert, noch keine Objekte erkannt.</p>
+</div>
+
+<div class="box rechnen">
+  <div class="box-title">So rechnet man · threshold und inRange prüfen (eigenes Beispiel)</div>
+  <p>Gegeben sind <code>lower = (100, 100, 100)</code>, <code>upper = (180, 180, 180)</code> und Threshold 128 mit <code>THRESH_BINARY</code>. Die Werte sind als (B, G, R) angegeben.</p>
+  <table>
+    <thead><tr><th>Pixel (B, G, R)</th><th>threshold 128, alle Kanäle</th><th>inRange 100…180</th></tr></thead>
+    <tbody>
+      <tr><td>(120, 118, 118) Grau</td><td>0, weil kein Kanal > 128</td><td>255</td></tr>
+      <tr><td>(242, 242, 242) Weiß</td><td>255</td><td>0, weil 242 > 180</td></tr>
+      <tr><td>(45, 165, 130) Grün</td><td>0, weil B = 45 ≤ 128</td><td>0, weil B = 45 < 100</td></tr>
+      <tr><td>(60, 59, 59) Grau, halb so hell</td><td>0</td><td>0, weil 60 < 100</td></tr>
+      <tr><td>(100, 100, 100)</td><td>0</td><td>255, weil die Grenze dazugehört</td></tr>
+    </tbody>
+  </table>
+  <p>Die vierte Zeile zeigt das Beleuchtungsproblem. Dasselbe Grau fällt bei halber Helligkeit aus dem Bereich.</p>
+</div>
+
+<h2 id="grau">Grau, Beleuchtung und HSV <span class="folie">F34–F41</span></h2>
+<h3 id="grau-rgb">Was bedeutet Grau im RGB-Raum? <span class="folie">F34</span></h3>
+<p>Grau bedeutet ungefähr $R \approx G \approx B$.</p>
+<table>
+  <thead><tr><th>RGB</th><th>Farbe</th></tr></thead>
+  <tbody>
+    <tr><td>(30, 30, 30)</td><td>Dunkelgrau</td></tr>
+    <tr><td>(128, 128, 128)</td><td>Grau</td></tr>
+    <tr><td>(220, 220, 220)</td><td>Hellgrau</td></tr>
+    <tr><td>(255, 255, 255)</td><td>Weiß</td></tr>
+  </tbody>
+</table>
+<div class="box merk">
+  <div class="box-title">Problem <span class="anzahl">3</span></div>
+  <ol>
+    <li>Grau ist kein einzelner RGB-Wert.</li>
+    <li>Helligkeit verändert alle drei Kanäle.</li>
+    <li>Unsere Grenzwerte müssen passend gewählt werden.</li>
+  </ol>
+</div>
+
+<h3 id="funktioniert">Warum funktioniert RGB hier? <span class="folie">F35</span></h3>
+<div class="box merk">
+  <div class="box-title">Gründe beim Logo <span class="anzahl">5</span></div>
+  <ol>
+    <li>klar definierte Farben</li>
+    <li>gleichmäßige Flächen</li>
+    <li>keine Schatten</li>
+    <li>keine Reflexionen</li>
+    <li>keine Änderung der Beleuchtung</li>
+  </ol>
+  <p>Bei einem echten Kamerabild ist das meist nicht so.</p>
+</div>
+
+<h3 id="beleuchtung">Problem Beleuchtung <span class="folie">F36–F38</span></h3>
+<p>Ändert man nur die Helligkeit des Bildes, bleiben Objekt und Farbe für uns erkennbar. Die RGB-Werte ändern sich jedoch. Gleicher Threshold ⇒ anderes Segmentierungsergebnis. <span class="folie">F36</span></p>
+<p>F37 zeigt die Maske und das Ergebnis des abgedunkelten Logos. Der TECHNIKUM-Balken ist in der Maske jetzt schwarz und wird nicht mehr gefunden. Stattdessen passen der abgedunkelte Hintergrund und die abgedunkelte weiße Schrift in den Bereich. <span class="folie">F37</span></p>
+<div class="box merk">
+  <div class="box-title">Das Problem mit RGB <span class="folie">F38</span></div>
+  <p>Farbe und Helligkeit sind im RGB-Raum miteinander gekoppelt.</p>
+  <p>Helles Blau $(R, G, B) = (20, 100, 200)$ und dunkleres Blau $(R, G, B) = (10, 50, 100)$ sind für uns beide Blau. Für einen RGB-Threshold sind es deutlich andere Werte.</p>
+  <p>Frage der Folie: Können wir Farbe anders darstellen? Die Antwort ist der HSV-Raum.</p>
+</div>
+
+<h3 id="hsv-grau">Grau im HSV-Raum <span class="folie">F39–F40</span></h3>
+<p>Für Grau ist der Farbton (Hue) kaum interessant. Entscheidend ist die Sättigung.</p>
+<div class="box formel">
+  <div class="box-title">Grau in HSV</div>
+  $$S \approx 0$$
+  <p>Grau besitzt eine geringe Sättigung. Über $V$ kann man zusätzlich zwischen Schwarz, Grau und Weiß unterscheiden.</p>
+</div>
+<table>
+  <thead><tr><th>RGB-Segmentierung</th><th>HSV-Segmentierung</th></tr></thead>
+  <tbody><tr><td>direkte Grenzwerte auf R, G und B</td><td>Farbe, Sättigung und Helligkeit können getrennt betrachtet werden</td></tr></tbody>
+</table>
+<p>Auf F40 zeigt das RGB-Bild das Ergebnis von F37. Es liefert Hintergrund und Schrift statt des Balkens. Die HSV-Segmentierung findet den TECHNIKUM-Balken wieder, dazu die graue Schrift »University of Applied Sciences«. <span class="folie">F40</span></p>
+
+<div class="box rechnen">
+  <div class="box-title">So rechnet man · RGB nach HSV für das Blau von F38 (Formel als eigene Ergänzung, siehe Kapitel 1)</div>
+  <p>Helles Blau $(20, 100, 200)$:</p>
+  <ol>
+    <li>$M = 200$ (Blau), $m = 20$, $\Delta = 180$</li>
+    <li>$V = 200/255 = 0{,}78$ und $S = 180/200 = 0{,}90$</li>
+    <li>$H = 60° \cdot \left(\frac{R - G}{\Delta} + 4\right) = 60° \cdot \left(\frac{-80}{180} + 4\right) = 213{,}3°$</li>
+  </ol>
+  <p>Dunkleres Blau $(10, 50, 100)$:</p>
+  <ol>
+    <li>$M = 100$, $m = 10$, $\Delta = 90$</li>
+    <li>$V = 100/255 = 0{,}39$ und $S = 90/100 = 0{,}90$</li>
+    <li>$H = 60° \cdot \left(\frac{-40}{90} + 4\right) = 213{,}3°$</li>
+  </ol>
+  <p>Ergebnis: $H$ und $S$ sind gleich. Nur $V$ halbiert sich. Ein Bereich auf $H$ und $S$ findet beide Blautöne. In OpenCV-Skalierung ist $H \approx 107$ und $S \approx 230$.</p>
+</div>
+
+<div data-viz="k2-schwelle" data-title="Schwellwerte in RGB und HSV bei wechselnder Helligkeit">Eine nachgebaute Logo-Szene mit leichtem Rauschen, einem zusätzlichen grauen Quadrat und einem blauen Marker. Die Helligkeit multipliziert alle Pixel. Beim Ziel »Blau« bricht die RGB-Maske schon bei 0,5 ein. Die HSV-Maske bleibt stabil, weil Farbton und Sättigung gleich bleiben. Beim Ziel »Grau« bleibt die Bedingung $S \approx 0$ stabil, aber die $V$-Grenzen müssen mitwandern. Weiß und Grau unterscheiden sich nur in $V$. Beim Ziel »Grau« passt auch das graue Quadrat in den Bereich, beim Ziel »Blau« auch das WIEN-Feld. Beide zählen als Fehltreffer.</div>
+
+<h3 id="keine-objekte">Auch HSV erkennt keine Objekte <span class="folie">F41</span></h3>
+<p>Was passiert, wenn ein anderes Objekt ebenfalls grau ist? Der Threshold weiß nur, dass ein Pixel dem Farbbereich entspricht. Er weiß nicht, dass der Pixel zum TECHNIKUM-Logo gehört.</p>
+<div class="box merk">
+  <div class="box-title">Merksatz</div>
+  <p><strong>Segmentierung klassifiziert Pixel, nicht Objekte.</strong></p>
+</div>
+
+<h2 id="regionen">Von Pixeln zu Regionen <span class="folie">F42–F43</span></h2>
+<p>Die Maske enthält zusammenhängende Gruppen von Pixeln. Diese lassen sich als <strong>Konturen</strong> extrahieren:</p>
+<pre><code>contours, _ = cv2.findContours(...)</code></pre>
+<p>Damit wechselt die Frage von »Welche Pixel passen?« zu »Welche Regionen gibt es?«. <span class="folie">F42</span></p>
+<div class="box merk">
+  <div class="box-title">Vorwissen über TECHNIKUM <span class="anzahl">3</span> <span class="folie">F43</span></div>
+  <ol>
+    <li>groß</li>
+    <li>horizontal</li>
+    <li>deutlich breiter als hoch</li>
+  </ol>
+  <p>Für jede Kontur bestimmt man $x, y, \text{width}, \text{height}$ der Bounding Box.</p>
+</div>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · typischer Code</div>
+<pre><code>contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+for c in contours:
+    x, y, w, h = cv2.boundingRect(c)
+    if cv2.contourArea(c) > 2000 and w / h > 4:
+        cv2.rectangle(img, (x, y), (x + w, y + h), (0, 255, 0), 2)</code></pre>
+  <p>Die Grenzwerte 2000 und 4 sind Beispiele. Sie folgen aus dem Vorwissen über das Objekt.</p>
+</div>
+
+<div data-viz="k2-konturen" data-title="Maske, Regionen und Bounding Boxes">Links die Maske mit den Rändern der Regionen. Rechts die Bounding Boxes. Ohne Filter gibt es viele kleine Regionen aus der feinen Schrift und dem Rauschen. Die Mindestfläche entfernt sie. Das Seitenverhältnis trennt den breiten TECHNIKUM-Balken vom quadratischen grauen Objekt. Als Fläche zählt hier die Pixelanzahl der Region. Das ist eine eigene Vereinfachung von <code>cv2.contourArea</code>.</div>
+
+<div class="box rechnen">
+  <div class="box-title">So rechnet man · Regionen filtern (eigenes Beispiel)</div>
+  <p>Drei Konturen haben die Bounding Boxes A: $w = 420$, $h = 60$. B: $w = 110$, $h = 60$. C: $w = 60$, $h = 58$. Filter: Fläche $\ge 5000$ px und $w/h \ge 4$.</p>
+  <ol>
+    <li>A: Fläche $420 \cdot 60 = 25\,200$, $w/h = 7{,}0$. Beide Bedingungen erfüllt.</li>
+    <li>B: Fläche $6600$, $w/h = 1{,}83$. Seitenverhältnis zu klein.</li>
+    <li>C: Fläche $3480$, $w/h = 1{,}03$. Beides zu klein.</li>
+  </ol>
+  <p>Nur A bleibt übrig. Das ist der TECHNIKUM-Balken. Als Fläche dient hier die Box-Fläche $w \cdot h$.</p>
+</div>
+
+<h2 id="grenzen">Grenzen klassischer Segmentierung <span class="folie">F44</span></h2>
+<div class="box merk">
+  <div class="box-title">Die Pipeline funktioniert, weil wir viel wissen <span class="anzahl">5</span></div>
+  <ol>
+    <li>Farbe des Objekts</li>
+    <li>ungefähre Helligkeit</li>
+    <li>Form</li>
+    <li>Größe</li>
+    <li>Seitenverhältnis</li>
+  </ol>
+</div>
+<div class="box merk">
+  <div class="box-title">Schwieriger wird es bei <span class="anzahl">5</span></div>
+  <ol>
+    <li>wechselnder Beleuchtung</li>
+    <li>Schatten und Reflexionen</li>
+    <li>ähnlichen Farben</li>
+    <li>komplexen Hintergründen</li>
+    <li>stark variierenden Objekten</li>
+  </ol>
+</div>
+<div class="box merk">
+  <div class="box-title">Merksatz</div>
+  <p>Klassische Bildverarbeitung funktioniert besonders gut, wenn wir wissen, wonach wir suchen und unter welchen Bedingungen.</p>
+</div>
+
+<h2 id="kurzfragen">Kurzfragen zum Kapitel</h2>
+<div class="kurzfrage">
+  <div class="q">Berechne für den Ausschnitt $\begin{bmatrix} 10&10&10\\10&90&10\\10&10&10\end{bmatrix}$ den Box-Blur- und den Median-Wert am Zentrum.</div>
+  <div class="reveal">Box: $(8 \cdot 10 + 90)/9 = 170/9 = 18{,}9$. Median: sortiert acht Mal 10 und einmal 90, der fünfte Wert ist 10. Der Median entfernt den Ausreißer, die Box-Mittelung verschmiert ihn.</div>
+</div>
+<div class="kurzfrage">
+  <div class="q">Warum versagt ein fester RGB-Threshold, wenn das Licht schwächer wird? Wie hilft HSV?</div>
+  <div class="reveal">Im RGB-Raum sind Farbe und Helligkeit gekoppelt. Weniger Licht senkt alle drei Kanäle, die Werte fallen aus dem Bereich. In HSV bleiben Farbton $H$ und Sättigung $S$ gleich. Nur $V$ ändert sich. Farbe, Sättigung und Helligkeit lassen sich getrennt betrachten.</div>
+</div>
+<div class="kurzfrage">
+  <div class="q">Unterscheide Klassifikation, Detektion und Segmentierung nach ihrem Ergebnis.</div>
+  <div class="reveal">Klassifikation: Bild → Klasse (was). Detektion: Bild → Bounding Box mit Klasse (was und wo). Segmentierung: Bild → Maske (welche Pixel).</div>
+</div>
+<div class="kurzfrage">
+  <div class="q">Was bedeutet der Satz »Segmentierung klassifiziert Pixel, nicht Objekte«?</div>
+  <div class="reveal">Ein Threshold prüft nur, ob ein Pixel im Farbbereich liegt. Er weiß nicht, zu welchem Objekt der Pixel gehört. Ein anderes graues Objekt landet ebenfalls in der Maske. Erst Konturen und Vorwissen über Größe und Seitenverhältnis wählen die richtige Region aus.</div>
+</div>
+<p><a class="btn" href="../fragen.html#k2">Alle Fragen zu Kapitel 2 üben →</a></p>
+
+<div class="footer">Zusammenfassung von Foliensatz 2 »Grundlagen der Bildverarbeitung« (Neuberger, Pammer, Schwaiger, Seyser). Folienangaben beziehen sich auf die Nummer in der Fußzeile. Eigene Ergänzungen sind violett markiert.</div>
+</main>
+</div>
+<script src="../vendor/katex/katex.min.js"></script>
+<script src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script src="../assets/core.js"></script>
+<script src="../assets/viz/k2.js"></script>
+</body>
+</html>

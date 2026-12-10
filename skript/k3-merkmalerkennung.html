@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>K3 Merkmalerkennung · MVSR Prüfung</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f7b8a'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='white'%3EM%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-page="skript" data-root="../" data-kapitel="3">
+<div class="page">
+<aside class="toc"></aside>
+<main>
+
+<div class="kicker">Kapitel 3 · Foliensatz 3</div>
+<h1>Merkmalerkennung</h1>
+<p class="lead">Wie findet man in einem Graustufenbild die Stellen, an denen etwas passiert? Kanten entstehen an Hell-Dunkel-Übergängen und lassen sich über den Bildgradienten berechnen. Aus Kanten werden mit der Hough-Transformation Linien und Kreise. Template Matching sucht ein ganzes Objekt im Bild.</p>
+
+<div class="box hinweis">
+  <div class="box-title">Hinweis · Inhaltsverzeichnis der Folie</div>
+  <p>Die Inhaltsfolie F1 nennt unter »Image Features« auch Harris Corners, Good Features to Track und SIFT. Foliensatz 3 endet aber nach Template Matching. Diese Themen stehen in Foliensatz 4 und sind in <a href="k4-merkmalverarbeitung.html">Kapitel 4</a> zusammengefasst.</p>
+</div>
+
+<h2 id="kanten">Warum Kantenerkennung? <span class="folie">F3–F4</span></h2>
+<div class="box merk">
+  <div class="box-title">Merkliste · Gründe für Kantenerkennung <span class="anzahl">3</span> <span class="folie">F3</span></div>
+  <ol>
+    <li>Sehr hoher Informationsgehalt in Bildern</li>
+    <li>Reduzierung der Information nötig</li>
+    <li>Annahme: Objektkanten sind relevant</li>
+  </ol>
+</div>
+<p>Das Kantenbild wird zur <strong>Extraktion von simplen Merkmalen</strong> verwendet. Dazu zählen Linien und Kreise über die Hough-Transformation sowie Konturen und deren Eigenschaften. Ist eine Kante nicht repräsentativ, stößt der Ansatz an seine Grenze. Dann hilft Machine Learning.</p>
+<div class="box merk">
+  <div class="box-title">Beispiel-Pipeline <span class="anzahl">4</span> <span class="folie">F4</span></div>
+  <ol>
+    <li>Segmentierung</li>
+    <li>Kantenerkennung</li>
+    <li>Hough Circles</li>
+    <li>Anschließend Greifpunkt berechnen</li>
+  </ol>
+</div>
+
+<h2 id="mathematik">Die Mathematik von Kanten <span class="folie">F5–F6</span></h2>
+<p>Eine Kante ist ein <strong>Hell-Dunkel- oder Dunkel-Hell-Übergang</strong>. Angenommen wird ein mono8-Bild, also ein Graustufenbild mit Helligkeitswerten von 0 bis 255. Gesucht ist der <strong>Gradient</strong>, also wie stark sich die Helligkeit ändert.</p>
+<div class="box formel">
+  <div class="box-title">Formel · Ableitung und diskrete Version <span class="folie">F5</span></div>
+  $$\frac{\partial f}{\partial x} = \lim_{\Delta x \to 0} \frac{f(x) - f(x - \Delta x)}{\Delta x} = f'(x)$$
+  $$\frac{\partial f}{\partial x} = \frac{f(x) - f(x - 1)}{1} = f'(x)$$
+  <ul class="symbole">
+    <li>$f(x)$ Grauwert an der Pixelposition $x$, Werte 0 bis 255</li>
+    <li>Im Bild ist $\Delta x = 1$, weil die kleinste Änderung ein Pixel ist</li>
+  </ul>
+</div>
+<div class="box merk">
+  <div class="box-title">Übersicht und Vorgehensweise <span class="anzahl">3</span> <span class="folie">F6</span></div>
+  <ol>
+    <li>Berechnung Bildgradient</li>
+    <li>Implementierung der Methodik und Sobel-Kantenerkennung</li>
+    <li>Erweiterung Canny mit fünf Teilschritten:
+      <ol>
+        <li>Bildglättung</li>
+        <li>Sobel</li>
+        <li>Kantenrichtung und Kantenstärke</li>
+        <li>Maxima finden (Non-Maximum Suppression)</li>
+        <li>Kantenfilterung</li>
+      </ol></li>
+  </ol>
+</div>
+
+<h2 id="gradient">Bildgradient <span class="folie">F7–F11</span></h2>
+<p>Gegeben ist ein 2D-Graustufenbild $f(x, y)$. Der Gradient lässt sich mit partiellen Ableitungen berechnen.</p>
+<div class="box formel">
+  <div class="box-title">Formel · Gradient, Betrag und Richtung <span class="folie">F7</span></div>
+  $$\nabla f(x, y) = \begin{pmatrix} \frac{\partial f(x,y)}{\partial x} \\[4pt] \frac{\partial f(x,y)}{\partial y} \end{pmatrix} = \begin{pmatrix} f'_x \\ f'_y \end{pmatrix}$$
+  $$|\nabla f(x, y)| = \sqrt{(f'_x)^2 + (f'_y)^2}, \qquad \theta = \operatorname{atan2}(f'_x,\ f'_y)\ \ \text{(Folie)}$$
+  <ul class="symbole">
+    <li>$f'_x$, $f'_y$ Ableitung in x- bzw. y-Richtung, in Grauwerten pro Pixel</li>
+    <li>$|\nabla f|$ Kantenstärke, $\theta$ Kantenrichtung (Richtung des Gradienten)</li>
+  </ul>
+</div>
+<div class="box hinweis">
+  <div class="box-title">Hinweis · Reihenfolge in atan2</div>
+  <p>Die Folien F7 und F13 schreiben $\theta = \operatorname{atan2}(f'_x, f'_y)$. Üblich ist $\theta = \operatorname{atan2}(f'_y, f'_x)$, wie bei <code>atan2(y, x)</code> in C, Python und OpenCV. Der Winkel wird dann von der x-Achse aus gemessen. Die Folienversion misst von der y-Achse aus und ergibt $90^\circ - \theta$. In der Prüfung gilt die Folienversion als Referenz, sofern nicht anders gefragt. Beide Varianten zu kennen hilft beim Erklären.</p>
+</div>
+
+<h3 id="differenzen">Drei Interpretationen der Ableitung <span class="folie">F8</span></h3>
+<div class="box merk">
+  <div class="box-title">Merkliste · drei Differenzen auf der Folie <span class="anzahl">3</span></div>
+  <ol>
+    <li>$\frac{\partial f(x)}{\partial x} = f(x) - f(x - 1)$</li>
+    <li>$\frac{\partial f(x)}{\partial x} = f(x) - f(x + 1)$</li>
+    <li>$\frac{\partial f(x)}{\partial x} = f(x + 1) - f(x - 1)$, die <strong>Central Difference</strong></li>
+  </ol>
+  <p>Typischerweise ist die Central Difference implementiert. Softwareseitig wird sie mit einem Kernel umgesetzt, ähnlich wie beim Entrauschen.</p>
+</div>
+<div class="box hinweis">
+  <div class="box-title">Hinweis · Variante 2 und Faktor 1/2</div>
+  <ul>
+    <li>Variante 2 auf der Folie lautet $f(x) - f(x+1)$. Die übliche Vorwärtsdifferenz ist $f(x+1) - f(x)$. Die Folienversion hat also das umgekehrte Vorzeichen.</li>
+    <li>In der Literatur wird die Central Difference meist durch 2 geteilt: $\frac{f(x+1) - f(x-1)}{2}$. Die Folie lässt den Faktor weg. Für Kantenbilder ist das egal, weil danach normalisiert wird.</li>
+  </ul>
+  <p>In der Prüfung die Folienformeln verwenden.</p>
+</div>
+
+<div data-viz="k3-profil" data-title="Drei Differenzen an einem Grauwertprofil">Oben steht eine Bildzeile mit 16 Pixeln. Die Grauwerte lassen sich mit der Maus ziehen. Unten stehen die drei Differenzen der Folie F8. Bei der Stufe liefert Variante 1 den Ausschlag rechts vom Übergang, Variante 2 links davon und mit negativem Vorzeichen. Die Central Difference ist symmetrisch und doppelt so breit. Bei der dünnen Linie sieht man, dass die Central Difference genau am hellsten Pixel null ist.</div>
+
+<div class="box rechnen">
+  <div class="box-title">So rechnet man · Differenzen an einem Profil (eigenes Beispiel)</div>
+  <p>Gegeben ist die Bildzeile $f = (10,\ 10,\ 10,\ 50,\ 200,\ 200,\ 200)$ für $x = 0 \dots 6$.</p>
+  <table>
+    <thead><tr><th>$x$</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead>
+    <tbody>
+      <tr><td>1. $f(x) - f(x-1)$</td><td>0</td><td>0</td><td>40</td><td>150</td><td>0</td></tr>
+      <tr><td>2. $f(x) - f(x+1)$</td><td>0</td><td>−40</td><td>−150</td><td>0</td><td>0</td></tr>
+      <tr><td>3. $f(x+1) - f(x-1)$</td><td>0</td><td>40</td><td>190</td><td>150</td><td>0</td></tr>
+    </tbody>
+  </table>
+  <p>Beispiel $x = 3$: $f(4) - f(2) = 200 - 10 = 190$. Die Central Difference hat ihr Maximum bei $x = 3$. Das ist das Pixel zwischen den beiden größten Sprüngen.</p>
+</div>
+
+<h3 id="kernel">Partielle Ableitung als Kernel <span class="folie">F8–F9</span></h3>
+<p>Für x und y gibt es je einen eigenen Kernel. Die Central Difference als 3×3-Kernel lautet auf F8</p>
+$$K_x = \begin{bmatrix} -1 & 0 & 1 \\ -1 & 0 & 1 \\ -1 & 0 & 1 \end{bmatrix}, \qquad K_y = \begin{bmatrix} -1 & -1 & -1 \\ 0 & 0 & 0 \\ 1 & 1 & 1 \end{bmatrix}$$
+<p>Typisch ist es, die <strong>aktuelle Position mehr zu gewichten</strong>. Das ergibt den Sobel-Kernel auf F9.</p>
+<div class="box formel">
+  <div class="box-title">Formel · Sobel-Kernel <span class="folie">F9</span></div>
+  $$K_x = \begin{bmatrix} -1 & 0 & 1 \\ -2 & 0 & 2 \\ -1 & 0 & 1 \end{bmatrix}, \qquad K_y = \begin{bmatrix} -1 & -2 & -1 \\ 0 & 0 & 0 \\ 1 & 2 & 1 \end{bmatrix}$$
+  $$G_x = K_x * I, \qquad G_y = K_y * I$$
+  <ul class="symbole">
+    <li>$I$ Graustufenbild, $*$ Faltung</li>
+    <li>$G_x$, $G_y$ Gradientenbilder in x- und y-Richtung</li>
+    <li>Die mittlere Zeile bzw. Spalte hat das Gewicht 2</li>
+  </ul>
+</div>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · Name und Rechenrichtung</div>
+  <ul>
+    <li>Die Folie F8 steht unter dem Titel »Sobel Kernel«. Der Kernel mit 1-1-1-Gewichtung heißt in der Literatur <strong>Prewitt-Operator</strong>. Erst der Kernel mit 1-2-1-Gewichtung auf F9 ist der Sobel-Operator.</li>
+    <li>Der Sobel-Kernel ist eine Central Difference in einer Richtung, kombiniert mit einer Glättung 1-2-1 in der anderen Richtung.</li>
+    <li>Gerechnet wird wie in OpenCV: Kernel auf das Pixel legen, Einträge paarweise multiplizieren und aufsummieren. Streng genommen ist das eine Korrelation. Bei echter Faltung würde der Kernel gespiegelt und das Vorzeichen von $G_x$ und $G_y$ kehrte sich um.</li>
+  </ul>
+</div>
+
+<div class="box rechnen">
+  <div class="box-title">So rechnet man · Sobel an einem 3×3-Ausschnitt (eigenes Beispiel)</div>
+  <p>Gegeben ist der Ausschnitt um das mittlere Pixel</p>
+  $$I = \begin{bmatrix} 10 & 10 & 10 \\ 10 & 10 & 10 \\ 100 & 100 & 100 \end{bmatrix}$$
+  <ol>
+    <li>$G_x$: Spalten links mit $-1, -2, -1$ und rechts mit $1, 2, 1$ gewichten.
+      $$G_x = (-10 - 20 - 100) + (10 + 20 + 100) = 0$$</li>
+    <li>$G_y$: obere Zeile mit $-1, -2, -1$, untere Zeile mit $1, 2, 1$ gewichten.
+      $$G_y = -(10 + 2\cdot 10 + 10) + (100 + 2\cdot 100 + 100) = -40 + 400 = 360$$</li>
+    <li>Betrag: $|G| = \sqrt{0^2 + 360^2} = 360$.</li>
+    <li>Richtung üblich: $\operatorname{atan2}(G_y, G_x) = \operatorname{atan2}(360, 0) = 90^\circ$, der Gradient zeigt nach unten zum hellen Bereich. Folienversion: $\operatorname{atan2}(G_x, G_y) = \operatorname{atan2}(0, 360) = 0^\circ$.</li>
+  </ol>
+  <p>Zur Kontrolle mit dem 1-1-1-Kernel von F8: $G_y = -30 + 300 = 270$.</p>
+</div>
+
+<div class="box rechnen">
+  <div class="box-title">So rechnet man · Betrag und Richtung</div>
+  <p>Gegeben: $f'_x = 3$, $f'_y = 4$.</p>
+  $$|\nabla f| = \sqrt{3^2 + 4^2} = \sqrt{25} = 5$$
+  $$\theta_{\text{üblich}} = \operatorname{atan2}(4, 3) = 53{,}13^\circ, \qquad \theta_{\text{Folie}} = \operatorname{atan2}(3, 4) = 36{,}87^\circ$$
+  <p>Die beiden Winkel ergänzen sich auf $90^\circ$.</p>
+</div>
+
+<div data-viz="k3-sobel" data-title="Sobel auf einem kleinen Bild">Ein Klick auf ein Pixel zeigt die 3×3-Umgebung und die Rechnung. $G_x$ und $G_y$ sind wie auf F10 auf 0 bis 255 normalisiert. Grau bedeutet daher null, hell positiv, dunkel negativ. $G_x$ reagiert nur auf senkrechte Kanten, $G_y$ nur auf waagrechte. Der Betrag zeigt alle Kanten. Der orange Pfeil ist die Gradientenrichtung, sie steht senkrecht zur Kante und zeigt ins Helle.</div>
+
+<h3 id="normalisieren">Praktischer Tipp: Normalisieren <span class="folie">F10</span></h3>
+<ul>
+  <li>$G_x$ und $G_y$ sind nach der Subtraktion nicht mehr <em>unsigned char</em>. Es entstehen negative Werte.</li>
+  <li>Das Gradientenbild muss zur Visualisierung normalisiert werden.</li>
+</ul>
+<div class="box formel">
+  <div class="box-title">Formel · Normalisierung für jeden Eintrag</div>
+  $$G_{x/y}(\text{row}, \text{col}) := \left(\frac{G_{x/y}(\text{row}, \text{col}) - \min}{\max - \min}\right)\cdot 255$$
+  <ul class="symbole">
+    <li>$\min$, $\max$ kleinster und größter Wert im Gradientenbild</li>
+    <li>Ergebnis liegt wieder zwischen 0 und 255</li>
+  </ul>
+</div>
+<div class="box rechnen">
+  <div class="box-title">So rechnet man · Normalisierung</div>
+  <p>Im Gradientenbild ist $\min = -360$ und $\max = 360$. Damit ist $\max - \min = 720$.</p>
+  <ul>
+    <li>$G = -360$: $\frac{-360 + 360}{720}\cdot 255 = 0$</li>
+    <li>$G = 0$: $\frac{360}{720}\cdot 255 = 127{,}5$, also mittleres Grau</li>
+    <li>$G = 90$: $\frac{450}{720}\cdot 255 = 159{,}375 \approx 159$</li>
+    <li>$G = 360$: $\frac{720}{720}\cdot 255 = 255$</li>
+  </ul>
+</div>
+<p>Am Beispiel des FHTW-Logos auf F11 zeigt sich das Ergebnis von Sobel.</p>
+<div class="box merk">
+  <div class="box-title">Ergebnis Sobel <span class="anzahl">3</span> <span class="folie">F11</span></div>
+  <ol>
+    <li>Qualität nicht ausreichend</li>
+    <li>Kanten nicht klar</li>
+    <li>Verbesserung: Canny</li>
+  </ol>
+</div>
+
+<h2 id="canny">Canny Edge Detector <span class="folie">F12–F16</span></h2>
+<div class="box merk">
+  <div class="box-title">Merkliste · Canny als Erweiterung von Sobel <span class="anzahl">4</span> <span class="folie">F12</span></div>
+  <ol>
+    <li>Entrauschen mit Gaussian Kernel</li>
+    <li>Sobel-Gradient und Berechnung von $\theta$</li>
+    <li>»Ausdünnen« der Kanten (Maxima finden)</li>
+    <li>Kanten bewerten und thresholden</li>
+  </ol>
+</div>
+
+<h3 id="gauss">Gaussian Smoothing <span class="folie">F13</span></h3>
+<p>Basis ist die Gauß-Glocke. Sie wird diskret mit dem Bild gefaltet.</p>
+$$\mathcal I_{\text{smoothed}} = K_{\text{gauss}} * \mathcal I$$
+<p>Danach folgt Sobel mit Betrag $|\nabla f(x,y)| = \sqrt{(f'_x)^2 + (f'_y)^2}$ und Richtung $\theta = \operatorname{atan2}(f'_x, f'_y)$ wie auf F7.</p>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · Gauß-Kernel</div>
+  <p>Der Kernel entsteht aus $G(x,y) = \frac{1}{2\pi\sigma^2}\, e^{-\frac{x^2 + y^2}{2\sigma^2}}$ und wird so normiert, dass die Summe 1 ist. Ein größeres $\sigma$ unterdrückt mehr Rauschen, macht die Kanten aber breiter. Ableitungen verstärken Rauschen. Deshalb wird vorher geglättet.</p>
+</div>
+
+<h3 id="nms">Non-Maximum Suppression <span class="folie">F14</span></h3>
+<ul>
+  <li><strong>Ziel:</strong> Kantenbreite 1 Pixel.</li>
+  <li><strong>Idee:</strong> »Dicke« Linien entlang des Gradienten prüfen. Sind benachbarte Pixelwerte höher? Der maximale Pixelwert bleibt, alle anderen werden auf 0 gesetzt.</li>
+</ul>
+<div class="box merk">
+  <div class="box-title">Beispiel der Folie · Punkte A, B, C</div>
+  <ul>
+    <li>Links liegt eine grüne Kante, die Kante verläuft senkrecht.</li>
+    <li>Die Gradientenrichtung ist horizontal.</li>
+    <li>Analysiert werden die Punkte A, B und C. A liegt auf der Kante. In der Abbildung liegt C links und B rechts davon, beide entlang des Gradienten.</li>
+    <li>Gradient bei B und C ist niedriger: Pixelwert 0.</li>
+    <li>Pixelwert auf A: 255.</li>
+  </ul>
+</div>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · Umsetzung wie in OpenCV</div>
+  <p>Die Gradientenrichtung wird auf $0^\circ$, $45^\circ$, $90^\circ$ oder $135^\circ$ gerundet. Damit sind B und C zwei der acht Nachbarpixel. A bleibt nur, wenn sein Betrag größer ist als bei B und C. In OpenCV behält A seinen Gradientenbetrag und wird nicht auf 255 gesetzt. Der Wert 255 der Folie entspricht der binären Darstellung als Kantenbild.</p>
+</div>
+
+<h3 id="hysterese">Kanten bewerten mittels Thresholding <span class="folie">F15</span></h3>
+<div class="box merk">
+  <div class="box-title">Merkliste · zwei Schwellwerte <span class="anzahl">2</span></div>
+  <ol>
+    <li>Schwellwert 1: minimaler Gradientenwert (<strong>minVal</strong>)</li>
+    <li>Schwellwert 2: minimal zu erreichender Gradientenwert (<strong>maxVal</strong>)</li>
+  </ol>
+  <p>Abbildung F15: Die obere Linie (A über maxVal, C dazwischen) ist eine Kante. Die untere Linie (B nur zwischen den Schwellen) ist keine Kante.</p>
+</div>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · vollständige Regel aus dem zitierten OpenCV-Tutorial</div>
+  <ul>
+    <li>Betrag über maxVal: sichere Kante.</li>
+    <li>Betrag unter minVal: sicher keine Kante, wird verworfen.</li>
+    <li>Betrag dazwischen: Kante nur, wenn das Pixel mit einer sicheren Kante verbunden ist. Sonst wird es verworfen.</li>
+  </ul>
+  <p>Deshalb zählt C als Kante, weil es über die Linie mit A verbunden ist. B hat keine Verbindung zu einem Punkt über maxVal. Das Verfahren heißt <strong>Hysterese</strong>.</p>
+</div>
+
+<div data-viz="k3-canny" data-title="Canny Schritt für Schritt" data-badge="Stepper">Das Testbild hat ein helles Rechteck mit starken Kanten, ein Dreieck mit Helligkeitsverlauf und einen schwachen Kreis. Mit ▶ geht es zum nächsten Schritt. In Schritt 3 bis 5 zeigt ein Klick ins Bild die NMS-Prüfung mit A, B und C. Die Farbe in Schritt 4 kodiert die Richtung. In Schritt 6 ist Weiß eine starke Kante, Orange eine schwache, aber verbundene Kante und Rot eine schwache Kante ohne Verbindung. Die Hypotenuse des Dreiecks beginnt schwach und wird nur durch die Verbindung zur starken Kante gehalten. Der schwache Kreis fällt weg.</div>
+
+<h3 id="sobel-canny">Sobel vs. Canny <span class="folie">F16</span></h3>
+<p>Im direkten Vergleich am FHTW-Logo liefert Sobel breite, doppelte Konturen. Canny liefert dünne, geschlossene Kanten mit einem Pixel Breite.</p>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · Vergleich in Tabellenform</div>
+<table>
+  <thead><tr><th></th><th>Sobel</th><th>Canny</th></tr></thead>
+  <tbody>
+    <tr><td>Schritte</td><td>Faltung mit $K_x$, $K_y$, Betrag</td><td>Gauß, Sobel und $\theta$, NMS, zwei Schwellwerte</td></tr>
+    <tr><td>Rauschen</td><td>empfindlich</td><td>vorher geglättet</td></tr>
+    <tr><td>Kantenbreite</td><td>mehrere Pixel</td><td>1 Pixel</td></tr>
+    <tr><td>Ergebnis</td><td>Grauwertbild der Kantenstärke</td><td>Binäres Kantenbild</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="hough">Kreise und Linien: Hough-Transformation <span class="folie">F18–F26</span></h2>
+<p>Bisher wurde segmentiert und es wurden Kanten berechnet. Jetzt beschreiben wir »gute« Kanten.</p>
+<div class="box merk">
+  <div class="box-title">Annahmen <span class="anzahl">2</span> <span class="folie">F18</span></div>
+  <ol>
+    <li>Die Kante am Objekt ist immer erkennbar.</li>
+    <li>Simple Kantenmerkmale wie Kreise und Linien sind repräsentativ.</li>
+  </ol>
+</div>
+
+<h3 id="hesse">Hessesche Normalform <span class="folie">F19–F20</span></h3>
+<p>Kreise und Linien müssen mathematisch beschrieben werden. Eine Linie ist durch $y = k\cdot x + d$ beschreibbar, mit $k$ Steigung und $d$ Abstand zur y-Achse. Liegt ein Punkt auf der Linie, hält die Bedingung. Genau diese Eigenschaft nutzt die Hough-Transformation.</p>
+<p>Die Abbildung auf F19 zeigt eine Linie mit ihrem Normalvektor $\vec n$. Der zugehörige Einheitsvektor ist $\vec n_0$ mit $|\vec n_0| = 1$. Der Abstand $d$ wird senkrecht vom Ursprung zur Linie gemessen.</p>
+<p>Alternative Beschreibung in Polarkoordinaten auf F20:</p>
+<div class="box formel">
+  <div class="box-title">Formel · Linie in Polarkoordinaten</div>
+  $$y = -\frac{\cos\theta}{\sin\theta}\,x + \frac{r}{\sin\theta} \qquad (1)$$
+  $$r = x\cos\theta + y\sin\theta \qquad (2)$$
+  <ul class="symbole">
+    <li>$x$, $y$ Koordinaten im Bild (Pixel)</li>
+    <li>$r$ Abstand der Linie vom Ursprung, entspricht $d$ der hesseschen Normalform</li>
+    <li>$\theta$ Winkel des Normalvektors zur x-Achse</li>
+    <li>Das negative Vorzeichen in (1) entsteht durch den Normalvektor</li>
+  </ul>
+</div>
+<div class="box hinweis">
+  <div class="box-title">Hinweis · Steigung und Bedeutung von d</div>
+  <ul>
+    <li>F20 schreibt »Steigung $k$: $\frac{\Delta x}{\Delta y}$«. Üblich ist $k = \frac{\Delta y}{\Delta x}$. Aus (1) folgt für die Linie $k = -\frac{\cos\theta}{\sin\theta}$.</li>
+    <li>F19 nennt $d$ »Abstand zur y-Achse«. In $y = kx + d$ ist $d$ der Abschnitt auf der y-Achse. In der Abbildung und in der hesseschen Normalform ist $d$ dagegen der senkrechte Abstand der Linie vom Ursprung. Dieses $d$ ist das $r$ aus (2).</li>
+  </ul>
+  <p>In der Prüfung die Gleichungen (1) und (2) der Folie verwenden.</p>
+</div>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · Herleitung von (1) aus (2)</div>
+  <p>Gleichung (2) nach $y$ auflösen: $y\sin\theta = r - x\cos\theta$, also $y = -\frac{\cos\theta}{\sin\theta}x + \frac{r}{\sin\theta}$. Für $\sin\theta = 0$ ist die Linie senkrecht, dann gilt $x = r/\cos\theta$. Ein Vorteil der Polarform ist, dass auch senkrechte Linien endliche Parameter haben. Bei $y = kx + d$ würde $k$ unendlich.</p>
+</div>
+
+<h3 id="hough-lines">Hough Lines <span class="folie">F21–F23</span></h3>
+<div class="box merk">
+  <div class="box-title">Vorgehensweise <span class="anzahl">4</span> <span class="folie">F21</span></div>
+  <ol>
+    <li>Arbeit im $\theta$-$r$-Raum</li>
+    <li>Für jeden Punkt Gleichung (2) für $\theta_{\min}$ bis $\theta_{\max}$ auswerten</li>
+    <li>Überlappungen suchen</li>
+    <li>Rücktransformation von Gleichung (2) in die hessesche Normalform</li>
+  </ol>
+</div>
+<p>Jeder Bildpunkt wird im Hough-Raum zu einer Sinuskurve. Alle Linien durch diesen Punkt liegen auf der Kurve. Punkte auf einer gemeinsamen Linie erzeugen Kurven, die sich in einem Punkt schneiden. Dieser Schnittpunkt $(\theta, r)$ beschreibt die gesuchte Linie.</p>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · Akkumulator</div>
+  <p>Praktisch wird der $\theta$-$r$-Raum in Zellen eingeteilt. Jeder Punkt gibt für jedes $\theta$ eine Stimme in die Zelle mit seinem $r$. Die Zelle mit den meisten Stimmen ist die Überlappung. Mit einem Mindestwert an Stimmen lassen sich mehrere Linien finden.</p>
+</div>
+
+<div class="box rechnen">
+  <div class="box-title">So rechnet man · Beispiel der Folie mit 3 Punkten <span class="folie">F22–F23</span></div>
+  <p>Gegeben sind die Punkte $(1,1)$, $(2,2)$ und $(3,3)$. Auf F22 kommen sie nacheinander dazu. Der Hough-Raum ist dort für $\theta$ von $0$ bis $\pi$ gezeichnet.</p>
+  <ol>
+    <li>Kurven aufstellen: $r_1 = \cos\theta + \sin\theta$, $r_2 = 2\cos\theta + 2\sin\theta$, $r_3 = 3\cos\theta + 3\sin\theta$. Bei $\theta = 0$ ist $r = 1, 2, 3$.</li>
+    <li>Überlappung suchen: Alle drei Kurven sind null, wenn $\cos\theta + \sin\theta = 0$. Das gilt bei $\theta = \frac{3\pi}{4}$. Dort ist $r = 0$ für alle drei Punkte.</li>
+    <li>Rücktransformation mit Gleichung (1):
+      $$y = -\frac{\cos\left(\frac{3\pi}{4}\right)}{\sin\left(\frac{3\pi}{4}\right)}\,x + \frac{0}{\sin\left(\frac{3\pi}{4}\right)} = -\frac{-\frac{\sqrt2}{2}}{\frac{\sqrt2}{2}}\,x = x$$</li>
+  </ol>
+  <p>Die gefundene Linie ist $y = x$.</p>
+</div>
+
+<div data-viz="k3-hough" data-title="Hough-Transformation für Linien">Links liegen die Punkte im Bild, rechts ihre Kurven $r = x\cos\theta + y\sin\theta$ im Hough-Raum. Je dunkler eine Zelle, desto mehr Stimmen. Der rote Kreis markiert das Maximum, die schwarze Linie links ist die Rücktransformation. Ein Klick ins Bild setzt oder löscht einen Punkt, Punkte lassen sich ziehen. Fährt man mit der Maus durch den Hough-Raum, erscheint links die zugehörige Linie in Orange.</div>
+
+<div class="box merk">
+  <div class="box-title">Applikation: befahrbare Fläche erkennen <span class="anzahl">4</span> <span class="folie">F24</span></div>
+  <p>Basis ist ein RGB-Bild eines Gangs. Vorgehensweise:</p>
+  <ol>
+    <li>Bildvorverarbeitung</li>
+    <li>Kantenerkennung</li>
+    <li>Hough Lines</li>
+    <li>eventuell Linien filtern (Neigungswinkel der Linie)</li>
+  </ol>
+</div>
+
+<h3 id="hough-circles">Hough Circles <span class="folie">F25–F26</span></h3>
+<p>Das Vorgehen ist gleich wie bei Hough Lines. Neu ist die »Grundstruktur«.</p>
+<div class="box formel">
+  <div class="box-title">Formel · Kreisgleichung</div>
+  $$(x - a)^2 + (y - b)^2 = r^2 \qquad (3)$$
+  <ul class="symbole">
+    <li>$\vec c_K = (a\ \ b)^T$ Kreismittelpunkt</li>
+    <li>$r$ Radius</li>
+    <li>Jeder Punkt, für den Gleichung (3) stimmt, liegt am Kreis</li>
+  </ul>
+</div>
+<ul>
+  <li>Gesucht werden wie bei Hough Lines Überlappungen im Hough-Raum.</li>
+  <li><strong>Achtung:</strong> Der Radius muss bekannt sein. Sonst muss man über die Möglichkeiten loopen.</li>
+</ul>
+<div class="box merk">
+  <div class="box-title">Beispiel der Folie · Vorgehen <span class="anzahl">4</span> <span class="folie">F26</span></div>
+  <ol>
+    <li>Gegeben: Koordinaten von 4 Punkten und Radius</li>
+    <li>Für jeden Punkt Gleichung (3) lösen</li>
+    <li>Sequenz an $b$ annehmen und $a$ berechnen</li>
+    <li>Schnittpunkte suchen: gesuchter Mittelpunkt mit gegebenem Radius</li>
+  </ol>
+</div>
+<div class="box rechnen">
+  <div class="box-title">So rechnet man · Kreismittelpunkt</div>
+  <p>Aus der Abbildung auf F26 lassen sich die Punkte $(0,2)$, $(2,2)$, $(1,3)$, $(1,1)$ und $r = 1$ ablesen.</p>
+  <ol>
+    <li>Gleichung (3) nach $a$ auflösen: $a = x \pm \sqrt{r^2 - (y - b)^2}$.</li>
+    <li>Für den Punkt $(1,1)$ eine Sequenz an $b$ annehmen:
+      <ul>
+        <li>$b = 0$: $a = 1$</li>
+        <li>$b = 0{,}5$: $a = 1 \pm \sqrt{0{,}75} = 0{,}134$ oder $1{,}866$</li>
+        <li>$b = 1$: $a = 0$ oder $2$</li>
+        <li>$b = 2$: $a = 1$</li>
+      </ul>
+      Die Punkte $(a, b)$ bilden im Hough-Raum einen Kreis mit Radius 1 um $(1, 1)$.</li>
+    <li>Das Gleiche für die anderen drei Punkte. Alle vier Kreise schneiden sich in $(a, b) = (1, 2)$.</li>
+    <li>Kontrolle: $(0-1)^2 + (2-2)^2 = 1$, $(2-1)^2 + 0 = 1$, $0 + (3-2)^2 = 1$, $0 + (1-2)^2 = 1$. Alle Punkte liegen am Kreis um $(1, 2)$ mit $r = 1$.</li>
+  </ol>
+</div>
+<div class="box hinweis">
+  <div class="box-title">Hinweis · Achsen im Hough-Raum auf F26</div>
+  <p>In der Abbildung auf F26 ist im Hough-Raum $b$ waagrecht und $a$ senkrecht aufgetragen. Deshalb liegt der Schnittpunkt dort bei $B = 2$, $A = 1$. Das ist derselbe Mittelpunkt $(a, b) = (1, 2)$. Die Visualisierung unten trägt $a$ waagrecht auf.</p>
+</div>
+
+<div data-viz="k3-houghkreis" data-title="Hough-Transformation für Kreise">Jeder Punkt erzeugt im a–b-Raum einen Kreis mit dem gewählten Radius. Nur beim richtigen Radius $r = 1$ schneiden sich alle vier Kreise im Mittelpunkt $(1, 2)$. Schon bei $r = 1{,}2$ gibt es nur noch Schnittpunkte von je zwei Kreisen. Mit »Folienweg« werden statt durchgehender Kreise die Punkte gezeichnet, die aus einer Sequenz von $b$-Werten berechnet werden.</div>
+
+<h2 id="features">Image Features <span class="folie">F28–F29</span></h2>
+<div class="box merk">
+  <div class="box-title">Warum von Kanten zu Merkmalen? <span class="anzahl">3</span> <span class="folie">F28</span></div>
+  <p>Objekte sind häufig komplexer:</p>
+  <ol>
+    <li>Kanten und Segmentierungen sind zu wenig.</li>
+    <li>Konturen und Konturmerkmale bzw. Eigenschaften sind zu wenig.</li>
+    <li>Kanten sind nicht lokalisierbar, Ecken schon.</li>
+  </ol>
+  <p>Nächster Schritt: Eckpunkte mit Harris und SIFT sowie Merkmale zur Objekterkennung. Für komplexe Objekte: statistische Analysen.</p>
+</div>
+<p><strong>Use Case F29:</strong> Die Oberseite einer blauen Box soll getrackt werden. Kanten und Konturen sind durch die Kamerabewegung nicht nutzbar. In der Abbildung ist das grüne Rechteck eine berechnete Bounding-Box. Eckpunkte am Objekt (grün) lassen sich dagegen verfolgen. Andere Eckpunkte in der Szene sind rot markiert.</p>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · »nicht lokalisierbar«</div>
+  <p>Verschiebt man ein Fenster entlang einer Kante, ändert sich der Bildinhalt nicht. Die Position entlang der Kante ist also unbestimmt. Bei einer Ecke ändert sich der Inhalt in jede Richtung. Ihre Position ist eindeutig. Genau das nutzt Harris in Kapitel 4.</p>
+</div>
+
+<h2 id="template">Template Matching <span class="folie">F30–F32</span></h2>
+<div class="box def">
+  <div class="box-title">Definition</div>
+  <p><strong>Template Matching</strong> ist eine Brute-Force-Alternative zu merkmalsbasierten Methoden. Ein Beispielbild des Objekts ist vorhanden und wird als »Schablone« (Template) ausgeschnitten. Im neuen Bild wird an jeder möglichen Position verglichen. Gesucht wird <strong>genau</strong> dieses Objekt.</p>
+</div>
+<p>Für den Vergleich gibt es unterschiedliche Metriken, z. B. den quadratischen Fehler zwischen Bildposition und Template.</p>
+<div class="box formel">
+  <div class="box-title">Formel · quadratischer Fehler <span class="folie">F31</span></div>
+  $$r(x, y) = \sum_{x' \in C',\ y' \in R'} \big(T(x', y') - I(x + x',\ y + y')\big)^2 \qquad \forall\, x \in C,\ y \in R$$
+  <ul class="symbole">
+    <li>$T \in \mathbb R^{R' \times C' \times CH}$ Template, $I \in \mathbb R^{R \times C \times CH}$ Bild</li>
+    <li>$R' \ll R$ und $C' \ll C$, das Template ist viel kleiner als das Bild</li>
+    <li>$R$ Zeilen, $C$ Spalten, $CH$ Kanäle</li>
+    <li>$r(x, y)$ Fehler, wenn das Template an Position $(x, y)$ liegt</li>
+  </ul>
+  <p>Gesucht ist das <strong>Minimum</strong> in $r$. Am Minimum ist der »beste« Match.</p>
+</div>
+<div class="box rechnen">
+  <div class="box-title">So rechnet man · Template Matching (eigenes Beispiel)</div>
+  <p>Template $T = \begin{bmatrix} 10 & 20 \\ 30 & 40 \end{bmatrix}$, Bild $I = \begin{bmatrix} 0 & 10 & 20 \\ 0 & 30 & 40 \\ 5 & 5 & 5 \end{bmatrix}$. Das Template passt an 4 Positionen.</p>
+  <ul>
+    <li>$r(0,0) = (10-0)^2 + (20-10)^2 + (30-0)^2 + (40-30)^2 = 100 + 100 + 900 + 100 = 1200$</li>
+    <li>$r(1,0) = (10-10)^2 + (20-20)^2 + (30-30)^2 + (40-40)^2 = 0$</li>
+    <li>$r(0,1) = (10-0)^2 + (20-30)^2 + (30-5)^2 + (40-5)^2 = 100 + 100 + 625 + 1225 = 2050$</li>
+    <li>$r(1,1) = (10-30)^2 + (20-40)^2 + (30-5)^2 + (40-5)^2 = 400 + 400 + 625 + 1225 = 2650$</li>
+  </ul>
+  <p>Minimum $r = 0$ bei $(x, y) = (1, 0)$. Dort liegt das Objekt.</p>
+</div>
+<div class="box merk">
+  <div class="box-title">Warum kompliziertere Kantenmerkmale? <span class="anzahl">3</span> <span class="folie">F32</span></div>
+  <ol>
+    <li>Es gibt immer ein Minimum, auch bei Abwesenheit des Objekts.</li>
+    <li>Rotation und Translation der Kamera sind kritisch.</li>
+    <li>Eine Momentaufnahme des Objekts ist zu wenig.</li>
+  </ol>
+  <p>Folgerung: Merkmale sind nötig.</p>
+</div>
+
+<div data-viz="k3-template" data-title="Template Matching mit quadratischem Fehler">Das Template ist das »F«. Rechts ist $r(x, y)$ für jede Position aufgetragen, hell heißt kleiner Fehler. Die Maus über dem Bild oder der Fehlerkarte zeigt den Wert an dieser Stelle. Wird das Objekt entfernt, gibt es trotzdem ein Minimum, nun beim ähnlichen »E«. Schon eine Drehung um 30° lässt den Treffer auf das »E« springen.</div>
+
+<h2 id="kurzfragen">Kurzfragen zum Kapitel</h2>
+<div class="kurzfrage">
+  <div class="q">Welche drei Differenzen für $\partial f / \partial x$ stehen auf der Folie, und welche ist typischerweise implementiert?</div>
+  <div class="reveal">$f(x) - f(x-1)$, $f(x) - f(x+1)$ und $f(x+1) - f(x-1)$. Typisch ist die Central Difference $f(x+1) - f(x-1)$.</div>
+</div>
+<div class="kurzfrage">
+  <div class="q">Berechne $G_y$ mit Sobel für den Ausschnitt mit oberer Zeile $(10, 10, 10)$, mittlerer Zeile $(10, 10, 10)$ und unterer Zeile $(100, 100, 100)$.</div>
+  <div class="reveal">$G_y = -(10 + 20 + 10) + (100 + 200 + 100) = 360$. $G_x = 0$, also $|G| = 360$.</div>
+</div>
+<div class="kurzfrage">
+  <div class="q">Nenne die vier Schritte des Canny-Detektors.</div>
+  <div class="reveal">Entrauschen mit Gauß-Kernel, Sobel-Gradient und $\theta$, Ausdünnen mit Non-Maximum Suppression, Kanten bewerten mit den Schwellwerten minVal und maxVal.</div>
+</div>
+<div class="kurzfrage">
+  <div class="q">Was ist im Hough-Raum der Schnittpunkt der Kurven von $(1,1)$, $(2,2)$, $(3,3)$, und welche Linie ergibt sich?</div>
+  <div class="reveal">$r = 0$, $\theta = \frac{3\pi}{4}$. Rücktransformation: $y = -\frac{\cos(3\pi/4)}{\sin(3\pi/4)}x + 0 = x$.</div>
+</div>
+<div class="kurzfrage">
+  <div class="q">Warum reicht Template Matching nicht aus?</div>
+  <div class="reveal">Es gibt immer ein Minimum, auch ohne Objekt. Rotation und Translation der Kamera sind kritisch. Eine Momentaufnahme des Objekts ist zu wenig. Deshalb braucht man Merkmale.</div>
+</div>
+<p><a class="btn" href="../fragen.html#k3">Alle Fragen zu Kapitel 3 üben →</a></p>
+
+<div class="footer">Zusammenfassung von Foliensatz 3 »Merkmalerkennung« (Neuberger, Pammer, Schwaiger, Seyser). Folienangaben beziehen sich auf die Nummer in der Fußzeile. Eigene Ergänzungen sind violett markiert.</div>
+</main>
+</div>
+<script src="../vendor/katex/katex.min.js"></script>
+<script src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script src="../assets/core.js"></script>
+<script src="../assets/viz/k3.js"></script>
+</body>
+</html>

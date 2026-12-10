@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MVSR Prüfungsvorbereitung</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f7b8a'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='white'%3EM%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="start" data-root="">
+<div class="page wide">
+<main>
+<div class="kicker">Moderne Verfahren zur sensorbasierten Roboterregelung · MRE3</div>
+<h1>Prüfungsvorbereitung MVSR</h1>
+<p class="lead">Skript mit interaktiven Visualisierungen, Fragenkatalog mit Musterantworten, Rechentrainer und Formelblatt. Alles aus den acht Foliensätzen der Lehrveranstaltung. Läuft offline im Browser.</p>
+
+<div class="cards" id="schnell">
+  <a class="card" href="fragen.html"><span class="num">ÜBEN</span><span class="title">Fragenkatalog</span><span class="sub">Definitionen, Erklärungen, Vergleiche, Aufzählungen und Rechenaufgaben mit Musterantwort und Selbstbewertung.</span><span class="bar-label" id="gesamt-label"></span><span class="bar" id="gesamt-bar"></span></a>
+  <a class="card" href="fragen.html#rechnen"><span class="num">RECHNEN</span><span class="title">Rechentrainer</span><span class="sub">Rechenaufgaben aller Kapitel mit Zufallszahlen und vollständigem Rechenweg.</span></a>
+  <a class="card" href="formelblatt.html"><span class="num">FORMELN</span><span class="title">Formelblatt</span><span class="sub">Alle Formeln kompakt, druckbar und mit Abfragemodus.</span></a>
+</div>
+
+<h2 id="kapitel">Kapitel</h2>
+<p>Jedes Kapitel folgt einem Foliensatz. Der Balken zeigt deinen Stand im Fragenkatalog: grün gewusst, orange teilweise, rot nicht gewusst.</p>
+<div class="cards" id="kapitelkarten"></div>
+
+<h2 id="pruefung">Die Prüfung</h2>
+<table>
+  <tbody>
+    <tr><th>Form</th><td>schriftlich, closed-book, nur nicht löschbarer Stift</td></tr>
+    <tr><th>Dauer</th><td>80 Minuten</td></tr>
+    <tr><th>Stoff</th><td>gesamter Inhalt der Lehrveranstaltung (Foliensätze 1 bis 8)</td></tr>
+    <tr><th>Gewicht</th><td>65 % der Gesamtnote</td></tr>
+    <tr><th>Positiv ab</th><td>60 %, das entspricht 39 Punkten (die Prüfung hat also 65 Punkte)</td></tr>
+    <tr><th>Notenschlüssel</th><td>ab 90 % Sehr gut · ab 80 % Gut · ab 70 % Befriedigend · ab 60 % Genügend</td></tr>
+  </tbody>
+</table>
+
+<div class="box merk">
+  <div class="box-title">Worauf bei den Antworten zu achten ist <span class="anzahl">5</span></div>
+  <ol>
+    <li><strong>Genau so viele Punkte nennen wie verlangt.</strong> Bei zusätzlichen Angaben werden die gewertet, die zur geringsten Punktezahl führen.</li>
+    <li><strong>Eindeutig antworten.</strong> Stehen mehrere Antworten ohne Kennzeichnung da, zählt die schlechtere.</li>
+    <li><strong>Rechenweg vollständig, wenn verlangt.</strong> Ein nicht nachvollziehbarer Weg kann trotz richtigem Ergebnis null Punkte bringen. Ohne Aufforderung zählt nur das Endergebnis.</li>
+    <li><strong>Formeln korrekt anwenden.</strong> Symbole erklären und Einheiten angeben.</li>
+    <li><strong>Lesbar schreiben.</strong> Deutsch, Englisch oder eine verständliche Mischung sind erlaubt. Unlesbares gilt als falsch.</li>
+  </ol>
+</div>
+
+<h2 id="lernen">So lernst du damit</h2>
+<ol>
+  <li><strong>Kapitel lesen</strong> und jede Visualisierung bedienen, bis das Verhalten klar ist. Die Kurzfragen am Ende jedes Kapitels prüfen das Verständnis.</li>
+  <li><strong>Fragenkatalog des Kapitels</strong> durcharbeiten. Antwort zuerst auf Papier schreiben, dann aufdecken und ehrlich bewerten.</li>
+  <li><strong>Rechentrainer</strong> so oft durchklicken, bis jede Aufgabe ohne Nachsehen gelingt. Den Rechenweg immer ausschreiben.</li>
+  <li><strong>Formelblatt im Abfragemodus</strong> wiederholen, bis du jede Formel aus dem Kopf aufschreiben kannst.</li>
+  <li>Zum Schluss im Fragenkatalog den Filter <em>nicht gewusst + teilweise</em> mit zufälliger Reihenfolge nutzen.</li>
+</ol>
+
+<div class="box hinweis">
+  <div class="box-title">Folie oder Literatur?</div>
+  <p>An einigen Stellen weichen die Folien von der üblichen Literatur ab, etwa bei der Harris-Antwortfunktion. Das Skript zeigt dann beide Fassungen in einem roten Kasten. In der Prüfung ist die Folienfassung der Bezug. Die Literaturfassung zu kennen schadet aber nicht.</p>
+</div>
+
+<div class="footer">Zusammenfassung der Foliensätze von Neuberger, Pammer, Schwaiger und Seyser (FH Technikum Wien). Eigene Ergänzungen sind im Skript violett markiert. Nur für die eigene Prüfungsvorbereitung.</div>
+</main>
+</div>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/contrib/auto-render.min.js"></script>
+<script src="assets/core.js"></script>
+<script src="data/fragen-k1.js"></script>
+<script src="data/fragen-k2.js"></script>
+<script src="data/fragen-k3.js"></script>
+<script src="data/fragen-k4.js"></script>
+<script src="data/fragen-k5.js"></script>
+<script src="data/fragen-k6.js"></script>
+<script src="data/fragen-k7.js"></script>
+<script src="data/fragen-k8.js"></script>
+<script>
+(function () {
+  "use strict";
+  const fragen = window.FRAGEN || [];
+  const p = MV.progress.all();
+  function bar(list) {
+    const n = { 2: 0, 1: 0, 0: 0 };
+    list.forEach((f) => { if (f.id in p) n[p[f.id]]++; });
+    const tot = list.length || 1;
+    const b = MV.el("span", { class: "bar" });
+    [["ok", 2], ["half", 1], ["no", 0]].forEach(([cls, k]) => {
+      const s = MV.el("span", { class: cls });
+      s.style.width = (100 * n[k] / tot) + "%";
+      b.appendChild(s);
+    });
+    return { b, n, tot: list.length };
+  }
+  const host = document.getElementById("kapitelkarten");
+  MV.KAPITEL.forEach((c) => {
+    const list = fragen.filter((f) => f.k === c.k);
+    const r = bar(list);
+    host.appendChild(MV.el("a", { class: "card", href: "skript/" + c.datei }, [
+      MV.el("span", { class: "num", text: "KAPITEL " + c.k }),
+      MV.el("span", { class: "title", text: c.titel }),
+      MV.el("span", { class: "sub", text: c.sub }),
+      MV.el("span", { class: "bar-label", text: r.tot ? `${r.n[2]} von ${r.tot} Fragen gewusst` : "Fragen folgen" }),
+      r.b
+    ]));
+  });
+  const all = bar(fragen);
+  const gb = document.getElementById("gesamt-bar");
+  gb.replaceWith(all.b);
+  document.getElementById("gesamt-label").textContent = `${fragen.length} Fragen · ${all.n[2]} gewusst · ${all.n[1]} teilweise · ${all.n[0]} nicht gewusst`;
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>K4 Merkmalverarbeitung · MVSR Prüfung</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f7b8a'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='white'%3EM%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-page="skript" data-root="../" data-kapitel="4">
+<div class="page">
+<aside class="toc"></aside>
+<main>
+
+<div class="kicker">Kapitel 4 · Foliensatz 4</div>
+<h1>Merkmalverarbeitung</h1>
+<p class="lead">Ecken sind eindeutiger als Kanten. Harris findet sie über die Eigenwerte einer Matrix aus Bildgradienten. Shi-Tomasi vereinfacht das Kriterium. SIFT macht Merkmale skalierungsinvariant und beschreibt sie mit einem 128-dimensionalen Deskriptor. Über die euklidische Distanz werden Deskriptoren zweier Bilder einander zugeordnet.</p>
+
+<div class="box hinweis">
+  <div class="box-title">Hinweis · Inhaltsverzeichnis der Folie</div>
+  <p>Die Inhaltsfolie F1 nennt Template Matching unter »Image Features«. Template Matching steht aber nur in Foliensatz 3 und ist in <a href="k3-merkmalerkennung.html#template">Kapitel 3</a> zusammengefasst. Feature Matching (Teil 02) ist auf den Folien unter »SIFT · Deskriptoren und Objekterkennung« enthalten.</p>
+</div>
+
+<h2 id="harris">Harris Corners <span class="folie">F3–F12</span></h2>
+<ul>
+  <li><strong>Idee:</strong> Ecken sind repräsentativer bzw. eindeutiger als Kanten oder Farben.</li>
+  <li>Ecken werden über partielle Ableitungen gefunden.</li>
+  <li>Ecken werden durch ein <strong>Suchfenster</strong> gefunden, dabei werden die Gradienten im Bild analysiert.</li>
+</ul>
+<div class="box merk">
+  <div class="box-title">Merkliste · drei Fälle beim Verschieben des Fensters <span class="anzahl">3</span> <span class="folie">F3–F4</span></div>
+  <ol>
+    <li><strong>»flat« region:</strong> keine Änderung in alle Richtungen</li>
+    <li><strong>»edge«:</strong> keine Änderung entlang der Kantenrichtung</li>
+    <li><strong>»corner«:</strong> deutliche Änderung in alle Richtungen</li>
+  </ol>
+</div>
+<div class="box merk">
+  <div class="box-title">Methodik <span class="anzahl">2</span> <span class="folie">F4</span></div>
+  <ol>
+    <li>Partielle Ableitungen von Bildern</li>
+    <li>Eigenwertanalysen und graphische Interpretation</li>
+  </ol>
+</div>
+
+<h3 id="herleitung">Herleitung <span class="folie">F5–F7</span></h3>
+<p>Gegeben ist ein Graustufenbild $\mathcal I \in \mathbb R^{R \times C \times 1}$. Wir definieren Bereiche im Bild (»Patches«) $W \in \mathbb R^{r \times c \times 1}$. Der Patch wird um $\Delta x$ und $\Delta y$ bewegt. Analysiert wird die Änderung im Patch durch die Bewegung, $f(\Delta x, \Delta y)$.</p>
+<div class="box rechnen">
+  <div class="box-title">Herleitung · prüfungsrelevant</div>
+  <ol>
+    <li><strong>Änderung im Patch</strong> als Summe der quadrierten Differenzen:
+      $$f(\Delta x, \Delta y) = \sum_{x', y' \in W} \big(I(x', y') - I(\Delta x + x',\ \Delta y + y')\big)^2 \qquad (1)$$</li>
+    <li><strong>Taylorreihe 1. Ordnung</strong> für den zweiten Term aus (1). $\mathcal I_j$ ist die Ableitung in Richtung $j$:
+      $$\mathcal I(\Delta x + x',\ \Delta y + y') \approx \mathcal I(x', y') + \mathcal I_x(x', y')\,\Delta x + \mathcal I_y(x', y')\,\Delta y \qquad (2)$$</li>
+    <li><strong>(2) in (1) einsetzen.</strong> $\mathcal I(x', y')$ hebt sich weg:
+      $$\begin{aligned} f(\Delta x, \Delta y) &\approx \sum_{x', y' \in W} \big(\mathcal I(x', y') - \mathcal I(x', y') - \mathcal I_x(x', y')\,\Delta x - \mathcal I_y(x', y')\,\Delta y\big)^2 \\ &= \sum_{x', y' \in W} \big(-\mathcal I_x(x', y')\,\Delta x - \mathcal I_y(x', y')\,\Delta y\big)^2 \\ &= \sum_{x', y' \in W} \big(\mathcal I_x(x', y')\,\Delta x + \mathcal I_y(x', y')\,\Delta y\big)^2 \end{aligned} \qquad (3)$$
+      Im letzten Schritt fällt das Minus weg, weil $(-a)^2 = a^2$.</li>
+    <li><strong>Zwischenschritt</strong> (nicht auf der Folie): Quadrat ausmultiplizieren. $\Delta x$ und $\Delta y$ hängen nicht von $x', y'$ ab und kommen vor die Summe:
+      $$f \approx \Delta x^2 \sum \mathcal I_x^2 + 2\,\Delta x\,\Delta y \sum \mathcal I_x\mathcal I_y + \Delta y^2 \sum \mathcal I_y^2$$</li>
+    <li><strong>Matrixform</strong>, die quadratische Form schreibt genau diese drei Terme:
+      $$f(\Delta x, \Delta y) \approx \begin{pmatrix} \Delta x & \Delta y \end{pmatrix} \begin{bmatrix} \sum\limits_{x', y' \in W} \mathcal I_x^2 & \sum\limits_{x', y' \in W} \mathcal I_x\mathcal I_y \\ \sum\limits_{x', y' \in W} \mathcal I_x\mathcal I_y & \sum\limits_{x', y' \in W} \mathcal I_y^2 \end{bmatrix} \begin{pmatrix} \Delta x \\ \Delta y \end{pmatrix} = \begin{pmatrix} \Delta x & \Delta y \end{pmatrix} \mathbf M \begin{pmatrix} \Delta x \\ \Delta y \end{pmatrix} \qquad (4)$$</li>
+  </ol>
+</div>
+<div class="box formel">
+  <div class="box-title">Formel · Matrix M</div>
+  $$\mathbf M = \begin{bmatrix} \sum \mathcal I_x^2 & \sum \mathcal I_x\mathcal I_y \\ \sum \mathcal I_x\mathcal I_y & \sum \mathcal I_y^2 \end{bmatrix}$$
+  <ul class="symbole">
+    <li>Summen jeweils über alle Pixel $x', y'$ im Fenster $W$</li>
+    <li>$\mathcal I_x$, $\mathcal I_y$ partielle Ableitungen des Bildes, z. B. mit Sobel</li>
+    <li>$\mathbf M$ ist symmetrisch und hängt nur vom Bildinhalt im Fenster ab, nicht von der Verschiebung</li>
+  </ul>
+</div>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · Name</div>
+  <p>$\mathbf M$ heißt in der Literatur <strong>Strukturtensor</strong> oder Second-Moment-Matrix. Oft werden die Summanden zusätzlich mit einem Gauß-Fenster gewichtet. Die Folie summiert ungewichtet.</p>
+</div>
+
+<h3 id="neu">Was ist neu? <span class="folie">F8</span></h3>
+<ul>
+  <li>Warum nicht einfach die Gradienten $\mathcal I_x$ und $\mathcal I_y$ analysieren? Wenn beide groß sind, wäre eine Ecke gefunden.</li>
+  <li><strong>Problem: verdrehte Ecken!</strong></li>
+  <li>Hier hilft die Matrix aus Gleichung (4).</li>
+</ul>
+<div class="box merk">
+  <div class="box-title">Eigenwertzerlegung von M <span class="anzahl">3</span> <span class="folie">F8, F10</span></div>
+  <p>Zwei Eigenwerte $\lambda_{1,2}$:</p>
+  <ol>
+    <li>Einer groß, anderer klein: <strong>Kante</strong> ($\lambda_1 \gg \lambda_2$ oder $\lambda_2 \gg \lambda_1$)</li>
+    <li>Beide klein: <strong>Fläche</strong></li>
+    <li>Beide groß: <strong>Ecke</strong> ($\lambda_1 \sim \lambda_2$, $f$ steigt in alle Richtungen)</li>
+  </ol>
+</div>
+<p>F9 zeigt die Verteilung der Ableitungen $(\mathcal I_x, \mathcal I_y)$ für drei Patch-Typen. Bei einer Fläche liegt eine kleine Wolke um den Ursprung. Bei einer Kante ist die Wolke in eine Richtung lang gezogen. Bei einer Ecke streut sie in zwei Richtungen.</p>
+<p>F10 zeigt die Interpretation der Eigenwerte in der $\lambda_1$-$\lambda_2$-Ebene. Grau beim Ursprung liegt die Fläche (»flat region«). Orange entlang der beiden Achsen liegen die Kanten mit $\lambda_1 \gg \lambda_2$ bzw. $\lambda_2 \gg \lambda_1$. Pink dazwischen liegt die Ecke. Dort sind beide Eigenwerte groß und $\lambda_1 \sim \lambda_2$. Die Änderung $E$ steigt in alle Richtungen. $E$ in der Abbildung entspricht $f$ aus Gleichung (1). Die Bereiche sind durch schräge Linien getrennt.</p>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · warum Eigenwerte das Drehproblem lösen</div>
+  <p>Eine um 45° gedrehte Kante hat große Werte in $\mathcal I_x$ und $\mathcal I_y$. Der naive Test meldet dann fälschlich eine Ecke. Die Eigenwerte von $\mathbf M$ hängen dagegen nicht von der Drehung ab. Die Eigenvektoren drehen sich mit dem Bild mit, die Eigenwerte bleiben gleich. Eine gedrehte Kante hat weiterhin einen großen und einen kleinen Eigenwert. Für symmetrische $2\times2$-Matrizen gilt</p>
+  $$\lambda_{1,2} = \frac{a + c}{2} \pm \sqrt{\left(\frac{a - c}{2}\right)^2 + b^2} \quad\text{für}\quad \mathbf M = \begin{bmatrix} a & b \\ b & c \end{bmatrix}$$
+</div>
+<div class="box rechnen">
+  <div class="box-title">So rechnet man · Eigenwerte und Klassifikation (eigenes Beispiel)</div>
+  <ol>
+    <li>Gedrehte Kante: $\mathbf M = \begin{bmatrix} 2 & 2 \\ 2 & 2 \end{bmatrix}$. Mit $a = c = 2$, $b = 2$ folgt $\lambda_{1,2} = 2 \pm \sqrt{0 + 4} = 2 \pm 2$, also $\lambda_1 = 4$, $\lambda_2 = 0$. Einer groß, einer klein: <strong>Kante</strong>, obwohl $\sum\mathcal I_x^2$ und $\sum\mathcal I_y^2$ beide groß sind.</li>
+    <li>Ecke: $\mathbf M = \begin{bmatrix} 4 & 0 \\ 0 & 4 \end{bmatrix}$ ergibt $\lambda_1 = \lambda_2 = 4$. Beide groß: <strong>Ecke</strong>.</li>
+    <li>Fläche: $\mathbf M = \begin{bmatrix} 0{,}1 & 0 \\ 0 & 0{,}1 \end{bmatrix}$ ergibt $\lambda_1 = \lambda_2 = 0{,}1$. Beide klein: <strong>Fläche</strong>.</li>
+  </ol>
+</div>
+
+<div data-viz="k4-harris" data-title="Das Harris-Suchfenster">Das Fenster lässt sich über das Bild ziehen. Rechts oben stehen die Gradienten $(\mathcal I_x, \mathcal I_y)$ aller Pixel im Fenster wie auf F9, die rote Ellipse zeigt die Eigenwerte von $\mathbf M$. Darunter steht $f(\Delta x, \Delta y)$ für Verschiebungen bis 4 Pixel, links exakt nach Gleichung (1), rechts die Näherung (4). Auf einer Kante bleibt $f$ entlang der Kante dunkel. An einer Ecke wächst es in alle Richtungen. Bei der verdrehten Kante sind $\sum\mathcal I_x^2$ und $\sum\mathcal I_y^2$ beide groß, die Eigenwerte erkennen trotzdem eine Kante. Die Näherung gilt nur für kleine Verschiebungen.</div>
+
+<h3 id="vorgehen">Vorgehensweise <span class="folie">F11</span></h3>
+<div class="box merk">
+  <div class="box-title">Merkliste · Harris-Vorgehen <span class="anzahl">3</span></div>
+  <ol>
+    <li>Eigenwerte im Suchfenster $W$ auf jeder möglichen Bildposition berechnen</li>
+    <li>Eigenwerte analysieren</li>
+    <li>Eigenwerte thresholden</li>
+  </ol>
+</div>
+
+<h3 id="response">Harris-Antwort R <span class="folie">F12</span></h3>
+<p>Das Beispiel auf F12 zeigt das Originalbild, die Harris-Antwort und die abgeleiteten Punkte. Die Antwort basiert laut Bildunterschrift auf</p>
+<div class="box formel">
+  <div class="box-title">Formel · Harris-Antwort (Folie)</div>
+  $$R = \lambda_1\lambda_2 - k(\lambda_1 - \lambda_2)^2$$
+  <ul class="symbole">
+    <li>$\lambda_1$, $\lambda_2$ Eigenwerte von $\mathbf M$</li>
+    <li>$k$ empirische Konstante, typisch $0{,}04$ bis $0{,}06$ (eigene Ergänzung)</li>
+    <li>$R$ groß und positiv: Ecke, $R$ negativ: Kante, $|R|$ klein: Fläche (eigene Ergänzung)</li>
+  </ul>
+</div>
+<div class="box hinweis">
+  <div class="box-title">Hinweis · Vorzeichen in der Klammer</div>
+  <p>Die Folie schreibt $R = \lambda_1\lambda_2 - k(\lambda_1 - \lambda_2)^2$. In der Literatur (Harris und Stephens 1988, OpenCV) lautet die Formel</p>
+  $$R = \det \mathbf M - k\,(\operatorname{spur} \mathbf M)^2 = \lambda_1\lambda_2 - k(\lambda_1 + \lambda_2)^2$$
+  <p>Vorteil der Literaturform: $\det\mathbf M = ac - b^2$ und $\operatorname{spur}\mathbf M = a + c$ lassen sich ohne Eigenwertzerlegung berechnen. Beide Formen klassifizieren qualitativ gleich, die Zahlenwerte unterscheiden sich aber. In der Prüfung gilt die Folienversion als Referenz, sofern nicht anders gefragt. Beide Varianten zu kennen hilft.</p>
+</div>
+<div class="box rechnen">
+  <div class="box-title">So rechnet man · Harris-Antwort mit beiden Formeln, k = 0,04</div>
+  <table>
+    <thead><tr><th>Fall</th><th>$\lambda_1, \lambda_2$</th><th>$R$ Folie</th><th>$R$ Literatur</th></tr></thead>
+    <tbody>
+      <tr><td>Ecke</td><td>4, 4</td><td>$16 - 0{,}04\cdot 0 = 16$</td><td>$16 - 0{,}04\cdot 64 = 13{,}44$</td></tr>
+      <tr><td>Kante</td><td>4, 0</td><td>$0 - 0{,}04\cdot 16 = -0{,}64$</td><td>$0 - 0{,}04\cdot 16 = -0{,}64$</td></tr>
+      <tr><td>Fläche</td><td>0,1, 0,1</td><td>$0{,}01 - 0 = 0{,}01$</td><td>$0{,}01 - 0{,}04\cdot 0{,}04 = 0{,}0084$</td></tr>
+    </tbody>
+  </table>
+  <p>Kontrolle der Literaturform über det und spur: $\mathbf M = \begin{bmatrix} 4 & 0 \\ 0 & 4 \end{bmatrix}$ hat $\det = 16$ und $\operatorname{spur} = 8$. Damit ist $R = 16 - 0{,}04 \cdot 64 = 13{,}44$.</p>
+</div>
+
+<h3 id="gftt">Good Features to Track (Shi-Tomasi) <span class="folie">F13</span></h3>
+<p>Erweiterung der Harris-Eckenerkennung um eine neue $\lambda_{1,2}$-Analyse (Shi und Tomasi). Die Abbildung teilt die $\lambda_1$-$\lambda_2$-Ebene durch einen Schwellwert $\lambda_{\min}$ auf beiden Achsen in vier Bereiche.</p>
+<ul>
+  <li>Grün, beide Eigenwerte über $\lambda_{\min}$: Ecke</li>
+  <li>Orange, nur ein Eigenwert über $\lambda_{\min}$: Kante</li>
+  <li>Grau, beide unter $\lambda_{\min}$: Fläche</li>
+</ul>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · Kriterium als Formel</div>
+  <p>Aus der Abbildung folgt das Kriterium $\min(\lambda_1, \lambda_2) > \lambda_{\min}$ für eine Ecke. Shi und Tomasi verwenden also direkt den kleineren Eigenwert als Antwort, $R = \min(\lambda_1, \lambda_2)$. In OpenCV heißt die Funktion <code>goodFeaturesToTrack</code>. Die Folie zitiert das Paper mit »CVPR, 2000«, erschienen ist es 1994.</p>
+</div>
+
+<div data-viz="k4-lambda" data-title="Die λ1–λ2-Ebene">Jeder Punkt der Ebene ist ein mögliches Eigenwertpaar. Die Farben zeigen die Klassifikation des gewählten Verfahrens. Der rote Punkt ist das aktuelle Fenster aus der Visualisierung oben. Ein Klick setzt einen zweiten Testpunkt. Mit dem Umschalter lässt sich die Folienformel mit der Literaturformel vergleichen. Bei $\lambda_1 = \lambda_2$ ist der Strafterm der Folienformel null, die Literaturformel zieht dort mehr ab. Der Regler $\lambda_{\min}$ legt auch fest, ab wann das Fenster oben einen Eigenwert »groß« nennt.</div>
+
+<h2 id="deskriptoren">Von Features zu Deskriptoren <span class="folie">F14–F15</span></h2>
+<ul>
+  <li>Jetzt haben wir ein Set an Eckpunkten.</li>
+  <li>Einsatzbereit für Tracking, also das Verfolgen von Objekten im Bild. Die Fußnote nennt als Beispiel Lucas-Kanade über Bildpyramiden.</li>
+  <li>Eckpunkte sind für Objekterkennung noch nicht genug.</li>
+</ul>
+<div class="box def">
+  <div class="box-title">Definition · Feature und Deskriptor <span class="folie">F14</span></div>
+  <p>Man benötigt eine »Beschreibung« um die Ecke. Die Ecke wird <strong>Feature</strong> genannt. Die Beschreibung um das Feature ist der <strong>Deskriptor</strong>. Eine Idee für einen simplen Deskriptor ist ein kleines Fenster um die Ecke. Dieses ist aber nicht rotationsinvariant.</p>
+</div>
+<div class="box merk">
+  <div class="box-title">Vorgehen Objekterkennung <span class="anzahl">3</span> <span class="folie">F15</span></div>
+  <ol>
+    <li>Features am Objekt finden (z. B. Harris)</li>
+    <li>Deskriptoren dort extrahieren</li>
+    <li>Deskriptoren im neuen Bild suchen</li>
+  </ol>
+</div>
+<p><strong>Ecken sind rotationsinvariant, aber nicht skalierungsinvariant</strong> (Fenstergröße). Abhilfe: SIFT.</p>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · kein Widerspruch</div>
+  <p>Rotationsinvariant ist die <em>Detektion</em>, weil die Eigenwerte von $\mathbf M$ bei Drehung gleich bleiben. Nicht rotationsinvariant ist der <em>Deskriptor</em> »kleines Fenster«, weil sich die Pixel im Fenster mitdrehen. Nicht skalierungsinvariant ist die Detektion, weil eine vergrößerte Ecke im festen Fenster wie eine Kante aussieht.</p>
+</div>
+
+<h2 id="sift">SIFT (Scale Invariant Feature Transform) <span class="folie">F16–F25</span></h2>
+<div class="box merk">
+  <div class="box-title">Merkliste · Eigenschaften von SIFT <span class="anzahl">3</span> <span class="folie">F16</span></div>
+  <ol>
+    <li>Erweiterung von auf Ecken basierten Features</li>
+    <li>Robust gegen Verdrehung (wie Harris)</li>
+    <li>Robust gegen Skalierung</li>
+  </ol>
+</div>
+<div class="box merk">
+  <div class="box-title">SIFT ist <span class="anzahl">3</span> <span class="folie">F16</span></div>
+  <ol>
+    <li>ein Konzept zur Merkmalsextraktion (Features)</li>
+    <li>ein Konzept zur Berechnung von Deskriptoren</li>
+    <li>kombinierbar: Harris + SIFT-Deskriptor</li>
+  </ol>
+</div>
+<div class="box hinweis">
+  <div class="box-title">Hinweis · Schreibweise</div>
+  <p>F16 schreibt »Scale Invariant Feature Tranform«. Richtig ist »Transform«.</p>
+</div>
+
+<h3 id="sift-idee">Idee und Vorgehen <span class="folie">F17</span></h3>
+<ul>
+  <li>Eckenberechnung (Harris) ist zu wenig.</li>
+  <li><strong>Problem Harris: Skalierungsvarianz.</strong> Die Eckenberechnung über unterschiedliche Skalierung ist schwer. Abhilfe: Bild hoch und runter skalieren.</li>
+  <li><strong>Problem Deskriptoren: nicht robust gegen Verdrehung.</strong> Bisher wurde nur mit einem kleinen Fenster um Harris-Ecken gearbeitet. Abhilfe: Deskriptor »normieren«, also die Richtung der Ecke einbeziehen, und den Informationsgehalt des Deskriptors erhöhen.</li>
+</ul>
+
+<h3 id="pyramide">Relevante Punkte finden: Bildpyramide <span class="folie">F18–F21</span></h3>
+<div class="box merk">
+  <div class="box-title">Prinzipielle Idee <span class="anzahl">2</span> <span class="folie">F18</span></div>
+  <ol>
+    <li><strong>Skalierung:</strong> »Simulation« für ein Objekt, das näher oder weiter weg ist</li>
+    <li><strong>Glätten</strong> mit Gaussian Kernel: kleine Änderungen am Objekt werden entfernt</li>
+  </ol>
+</div>
+<ul>
+  <li><strong>Grundstruktur F19:</strong> Basis ist ein »upscaled« (hochskaliertes) Bild. In jeder Stufe (<strong>Oktave</strong>) wird mehrmals »verwischt«. Laut Abbildung ist jede weitere Oktave kleiner. Üblich ist die halbe Auflösung.</li>
+  <li><strong>F20:</strong> Es wird die <strong>Differenz zwischen benachbarten Bildern</strong> einer Oktave gebildet. Die Anzahl der Bilder wird dadurch kleiner.</li>
+</ul>
+<div class="box merk">
+  <div class="box-title">Extrema suchen <span class="anzahl">3</span> <span class="folie">F20</span></div>
+  <ol>
+    <li>Suchen im Bild und in den Nachbarn</li>
+    <li>Anzahl der Bilder wird kleiner: äußere Nachbarn fallen weg</li>
+    <li>Schwellwerte verhindern Rauschen</li>
+  </ol>
+  <p>F21: <strong>Gelb</strong> markiert Extrema unter dem Schwellwert, <strong>rot</strong> die bleibenden Extrema.</p>
+</div>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · Begriffe und Zahlen</div>
+  <ul>
+    <li>Die Differenz zweier unterschiedlich stark geglätteter Bilder heißt <strong>Difference of Gaussians (DoG)</strong>. Sie reagiert auf Blobs, deren Größe zur Glättung passt.</li>
+    <li>Ein Pixel ist ein Extremum, wenn es größer oder kleiner ist als alle <strong>26 Nachbarn</strong>: 8 im eigenen Differenzbild und je 9 im Bild davor und danach.</li>
+    <li>Die Abbildung auf F19 zeigt 6 verwischte Bilder pro Oktave. Daraus werden auf F20 5 Differenzbilder und auf F21 3 Ebenen mit Extrema, weil das erste und letzte Differenzbild nur als Nachbar dient.</li>
+  </ul>
+</div>
+
+<div data-viz="k4-sift" data-title="SIFT-Pyramide und Extremsuche" data-badge="Animation">Drei Oktaven eines Testbilds mit hellen und dunklen Flecken verschiedener Größe. Schritt 1 zeigt die verwischten Bilder, Schritt 2 die Differenzen benachbarter Bilder (grau ist null). In Schritt 3 sind die äußeren Differenzbilder abgedunkelt, weil sie nur als Nachbarn dienen. Rot sind Extrema über dem Schwellwert, gelb solche darunter. Ein Klick auf ein Extremum oder die Animation zeigt rechts den 3×3×3-Würfel mit den 26 Nachbarn. Kleine Flecken werden in der ersten Oktave gefunden, große erst in späteren.</div>
+
+<h3 id="sift-deskriptor">Von Features zu Deskriptoren <span class="folie">F22–F24</span></h3>
+<ul>
+  <li>Die übrigen Punkte sind die <strong>SIFT Features</strong>. Dort werden Deskriptoren berechnet.</li>
+  <li><strong>Maximaler Gradient im Bildbereich</strong>: Das bewirkt Eindeutigkeit gegenüber Drehung (F22).</li>
+  <li>Zusätzlich ein <strong>Histogramm über Gradienten</strong>, kreisförmig um die Richtung des Gradienten (F23).</li>
+  <li>$4 \cdot 4$ Histogramme zu 8 Bins: Der Deskriptor hat eine Länge von 128.</li>
+  <li>Der Deskriptor besteht aus 16 Histogrammen, Position und Gradientenrichtung (F24).</li>
+  <li><strong>Schnellere Berechnung:</strong> Harris statt SIFT Feature, dazu der SIFT-Deskriptor.</li>
+</ul>
+<div class="box formel">
+  <div class="box-title">Formel · Länge des Deskriptors</div>
+  $$4 \cdot 4 \text{ Histogramme} \cdot 8 \text{ Bins} = 16 \cdot 8 = 128 \quad\Rightarrow\quad \vec d \in \mathbb R^{128}$$
+  <ul class="symbole">
+    <li>$4 \times 4$ Zellen um das Feature, jede mit einem Richtungshistogramm</li>
+    <li>8 Bins zu je $45^\circ$</li>
+  </ul>
+</div>
+<div class="box rechnen">
+  <div class="box-title">So rechnet man · Deskriptorgröße</div>
+  <ul>
+    <li>Standard: $4 \cdot 4 \cdot 8 = 128$ Einträge.</li>
+    <li>Variante zum Üben: $2 \times 2$ Zellen zu 8 Bins ergeben $2 \cdot 2 \cdot 8 = 32$ Einträge.</li>
+    <li>Speicher bei 1 Byte je Eintrag und 500 Features: $500 \cdot 128 = 64\,000$ Byte.</li>
+  </ul>
+</div>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · Ablauf im Detail (nach Lowe)</div>
+  <ol>
+    <li>Gradientenrichtungen im Bereich um das Feature in ein Histogramm mit 36 Bins eintragen, gewichtet mit dem Betrag.</li>
+    <li>Das höchste Bin ist die Hauptrichtung des Features.</li>
+    <li>Das $4 \times 4$-Gitter wird um die Hauptrichtung gedreht. Alle Gradientenrichtungen werden relativ dazu gemessen.</li>
+    <li>Der 128er-Vektor wird auf Länge 1 normiert. Das macht ihn robuster gegen Helligkeitsänderungen.</li>
+  </ol>
+</div>
+
+<div data-viz="k4-deskriptor" data-title="SIFT-Deskriptor und Rotationsinvarianz">Links liegt der Bildbereich um ein Feature mit dem $4\times4$-Gitter. Das Polarhistogramm in der Mitte zeigt die Gradientenrichtungen, das rote Bin ist die Hauptrichtung wie auf F22. Rechts stehen die 16 Histogramme mit je 8 Richtungen, unten der flache Vektor mit 128 Einträgen. Beim Drehen des Bildbereichs dreht das Gitter mit und der Deskriptor bleibt fast gleich. Ohne Ausrichtung an der Hauptrichtung ändert er sich stark.</div>
+
+<p>Das Ergebnis auf F25 zeigt dasselbe Beispielbild wie F12 zweimal mit eingezeichneten SIFT-Features als kleine farbige Kreise. Die Features liegen vor allem an Ecken, Schrift und kontrastreichen Details.</p>
+
+<h2 id="objekterkennung">Deskriptoren und Objekterkennung <span class="folie">F26–F30</span></h2>
+<ul>
+  <li>Bisher war Objekterkennung schwer. Der Harris-Deskriptor ist nur ein Suchfenster um die Ecke und hat wenig Aussagekraft (siehe Template Matching).</li>
+  <li>Jetzt: Histogramm um die Ecke, ein 128-dimensionaler Vektor.</li>
+</ul>
+<div class="box merk">
+  <div class="box-title">Nutzen zur Objekterkennung <span class="anzahl">2</span> <span class="folie">F26</span></div>
+  <ol>
+    <li><strong>»Lernen«:</strong> SIFT-Deskriptoren auf einem Testbild extrahieren</li>
+    <li><strong>Detektieren:</strong> gleiche SIFT-Merkmale auf neuem Bild suchen</li>
+  </ol>
+</div>
+<p>Idee: Vergleich der »erlernten« und neu gefundenen Merkmale. Dafür ist ein Qualitätsmaß nötig, die Distanzmessung mit der euklidischen Distanz.</p>
+<ul>
+  <li>Deskriptoren gelernt: $\{\vec d_0^*, \dots, \vec d_m^*\}$ mit $\vec d_i^* \in \mathbb R^{128}$</li>
+  <li>Deskriptoren gefunden: $\{\vec d_0, \dots, \vec d_n\}$ mit $\vec d_i \in \mathbb R^{128}$</li>
+</ul>
+<div class="box formel">
+  <div class="box-title">Formel · euklidische Distanz (»L2«) <span class="folie">F27</span></div>
+  $$ED(\vec x, \vec y) = \lVert \vec x - \vec y \rVert_2 = \sqrt{\sum_{i=1}^{d} (x_i - y_i)^2}, \qquad \vec x = \begin{pmatrix} x_1 \\ \vdots \\ x_d \end{pmatrix},\ \ \vec y = \begin{pmatrix} y_1 \\ \vdots \\ y_d \end{pmatrix}$$
+  <ul class="symbole">
+    <li>$d$ Dimension des Deskriptorraums, bei SIFT $d = 128$</li>
+    <li>Simpelster Ansatz für den Vergleich im Deskriptorraum</li>
+  </ul>
+</div>
+<div class="box merk">
+  <div class="box-title">Matching <span class="anzahl">2</span> <span class="folie">F28</span></div>
+  <ol>
+    <li>ED für jeden erlernten Deskriptor zu jedem gefundenen berechnen</li>
+    <li>Kürzeste Distanz ist Match (Schwellwerte möglich)</li>
+  </ol>
+  $$\text{Match}(\vec d_i^*) = \arg\min_j ED(\vec d_i^*, \vec d_j), \qquad \text{optional nur wenn } ED \le \text{Schwellwert}$$
+</div>
+<div class="box merk">
+  <div class="box-title">Achtung <span class="anzahl">3</span> <span class="folie">F28</span></div>
+  <ol>
+    <li>ED ist nur begrenzt aussagekräftig.</li>
+    <li>Sind die Ecken wirklich gut gewählt?</li>
+    <li>3D-Bewegungen sind problematisch.</li>
+  </ol>
+</div>
+<div class="box rechnen">
+  <div class="box-title">So rechnet man · euklidische Distanz und Matching</div>
+  <ol>
+    <li>$ED\big((1,2,3), (4,6,3)\big) = \sqrt{(1-4)^2 + (2-6)^2 + (3-3)^2} = \sqrt{9 + 16 + 0} = 5$</li>
+    <li>Gelernt: $\vec d_0^* = (2, 7)$, $\vec d_1^* = (5, 3)$. Gefunden: $\vec d_0 = (4, 6)$, $\vec d_1 = (1, 1)$, $\vec d_2 = (5, 4)$.
+      <table>
+        <thead><tr><th></th><th>$\vec d_0$</th><th>$\vec d_1$</th><th>$\vec d_2$</th></tr></thead>
+        <tbody>
+          <tr><td>$\vec d_0^*$</td><td>$\sqrt{4+1} = 2{,}24$</td><td>$\sqrt{1+36} = 6{,}08$</td><td>$\sqrt{9+9} = 4{,}24$</td></tr>
+          <tr><td>$\vec d_1^*$</td><td>$\sqrt{1+9} = 3{,}16$</td><td>$\sqrt{16+4} = 4{,}47$</td><td>$\sqrt{0+1} = 1{,}00$</td></tr>
+        </tbody>
+      </table></li>
+    <li>Kürzeste Distanz pro Zeile: $\vec d_0^* \to \vec d_0$ (2,24) und $\vec d_1^* \to \vec d_2$ (1,00).</li>
+    <li>Mit Schwellwert 2: Nur $\vec d_1^* \to \vec d_2$ bleibt ein Match, weil $2{,}24 > 2$.</li>
+  </ol>
+</div>
+
+<div data-viz="k4-matching" data-title="Matching mit euklidischer Distanz">Zur Anschauung ist der Deskriptorraum zweidimensional. Blaue Kreise sind gelernte Deskriptoren $\vec d_i^*$, orange Quadrate gefundene $\vec d_j$. Die Tabelle enthält alle Distanzen, das Minimum jeder Zeile ist markiert. Liegt es über dem Schwellwert (gestrichelter Kreis), gibt es keinen Match. Zieht man zwei gefundene Deskriptoren nah zusammen oder einen gefundenen zwischen zwei gelernte, wird die Zuordnung mehrdeutig. Das zeigt, warum die ED nur begrenzt aussagekräftig ist.</div>
+
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · Ratio-Test</div>
+  <p>Lowe verwirft einen Match, wenn die kürzeste Distanz nicht deutlich kleiner als die zweitkürzeste ist, z. B. $d_1 / d_2 > 0{,}8$. So fallen mehrdeutige Zuordnungen weg.</p>
+</div>
+<p>F29 und F30 zeigen die Suche nach einem Boot in einem Landschaftsbild. Die Linien verbinden passende SIFT-Features zwischen Vorlage und Szene.</p>
+
+<h2 id="grenzen">Warum reicht das nicht? <span class="folie">F31</span></h2>
+<div class="box merk">
+  <div class="box-title">Objekte sind häufig sehr komplex <span class="anzahl">3</span></div>
+  <ol>
+    <li>Outdoor: Lichtfall, Schatten etc.</li>
+    <li>Rotationen und mehrdeutige Kanten</li>
+    <li>Zusammenhänge zwischen Kanten</li>
+  </ol>
+</div>
+<p>Warum sollten vom Menschen vorgegebene »Regeln« halten? Die Antwort ist das <strong>Lernen von Merkmalen</strong> mit Statistical, Machine oder Deep Learning. Markante Merkmale werden anhand von Daten gelernt, dazu kommen statistische Analysen von Datensätzen. Weiter geht es in den Kapiteln 6 und 8.</p>
+
+<h2 id="kurzfragen">Kurzfragen zum Kapitel</h2>
+<div class="kurzfrage">
+  <div class="q">Leite die Matrix $\mathbf M$ des Harris-Detektors her.</div>
+  <div class="reveal">Aus $f(\Delta x, \Delta y) = \sum (I(x', y') - I(\Delta x + x', \Delta y + y'))^2$ mit der Taylornäherung $I(\Delta x + x', \Delta y + y') \approx I + I_x\Delta x + I_y\Delta y$ folgt $f \approx \sum (I_x\Delta x + I_y\Delta y)^2$. Ausmultipliziert und in Matrixform: $f \approx (\Delta x\ \Delta y)\,\mathbf M\,(\Delta x\ \Delta y)^T$ mit $\mathbf M = \begin{bmatrix} \sum I_x^2 & \sum I_xI_y \\ \sum I_xI_y & \sum I_y^2 \end{bmatrix}$.</div>
+</div>
+<div class="kurzfrage">
+  <div class="q">Wie werden Fläche, Kante und Ecke an den Eigenwerten von $\mathbf M$ erkannt?</div>
+  <div class="reveal">Beide klein: Fläche. Einer groß, einer klein: Kante. Beide groß: Ecke.</div>
+</div>
+<div class="kurzfrage">
+  <div class="q">Welche Harris-Formel steht auf der Folie, und wie lautet sie in der Literatur?</div>
+  <div class="reveal">Folie: $R = \lambda_1\lambda_2 - k(\lambda_1 - \lambda_2)^2$. Literatur: $R = \det\mathbf M - k(\operatorname{spur}\mathbf M)^2 = \lambda_1\lambda_2 - k(\lambda_1 + \lambda_2)^2$.</div>
+</div>
+<div class="kurzfrage">
+  <div class="q">Wie lang ist ein SIFT-Deskriptor und wie entsteht die Zahl?</div>
+  <div class="reveal">128. Es sind $4 \cdot 4 = 16$ Histogramme mit je 8 Bins.</div>
+</div>
+<div class="kurzfrage">
+  <div class="q">Wie werden gelernte und gefundene Deskriptoren zugeordnet?</div>
+  <div class="reveal">Für jeden gelernten Deskriptor wird die euklidische Distanz zu jedem gefundenen berechnet. Die kürzeste Distanz ist der Match, optional nur unter einem Schwellwert.</div>
+</div>
+<p><a class="btn" href="../fragen.html#k4">Alle Fragen zu Kapitel 4 üben →</a></p>
+
+<div class="footer">Zusammenfassung von Foliensatz 4 »Merkmalverarbeitung« (Neuberger, Pammer, Schwaiger, Seyser). Folienangaben beziehen sich auf die Nummer in der Fußzeile. Eigene Ergänzungen sind violett markiert.</div>
+</main>
+</div>
+<script src="../vendor/katex/katex.min.js"></script>
+<script src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script src="../assets/core.js"></script>
+<script src="../assets/viz/k4.js"></script>
+</body>
+</html>

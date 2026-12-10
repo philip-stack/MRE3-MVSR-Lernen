@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>K6 Machine Learning · MVSR Prüfung</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f7b8a'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='white'%3EM%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-page="skript" data-root="../" data-kapitel="6">
+<div class="page">
+<aside class="toc"></aside>
+<main>
+
+<div class="kicker">Kapitel 6 · Foliensatz 6</div>
+<h1>Machine Learning</h1>
+<p class="lead">Statt Abhängigkeiten von Hand zu modellieren, werden sie aus aufgenommenen Daten gelernt. Das Kapitel unterscheidet drei Lernarten, zeigt Supervised Learning an der linearen Regression, Unsupervised Learning an Clustering mit k-Means und statistische Merkmale mit der Hauptkomponentenanalyse (PCA).</p>
+
+<h2 id="nutshell">Machine Learning in a Nutshell <span class="folie">F3–F5</span></h2>
+<p>Die Einheit beginnt mit der Diskussion <em>Was ist Lernen?</em> <span class="folie">F3</span></p>
+
+<h3 id="bisher">Bisher und die Lösung <span class="folie">F4</span></h3>
+<div class="box merk">
+  <div class="box-title">Bis jetzt <span class="anzahl">2</span></div>
+  <ol>
+    <li>Manuelle Festlegung von statistischen Merkmalen</li>
+    <li>Handmodellierte Funktionsabhängigkeiten (z. B. Harris(Bild) = Kante)</li>
+  </ol>
+  <p>Frage der Folie: Funktioniert das immer? Welche Probleme hat dieses Vorgehen?</p>
+</div>
+<div class="box def">
+  <div class="box-title">Lösung</div>
+  <p><strong>Eigenständiges Lernen von Abhängigkeiten aus aufgenommenen Daten.</strong></p>
+</div>
+<table>
+  <thead><tr><th>Vorteile (+)</th><th>Nachteile (−)</th></tr></thead>
+  <tbody>
+    <tr><td>flexibel</td><td>Rechenleistung</td></tr>
+    <tr><td>Abbildung von nicht modellierbaren Abhängigkeiten</td><td>instabiles Training</td></tr>
+    <tr><td></td><td><strong>qualitative(!)</strong> Trainingsdaten benötigt</td></tr>
+  </tbody>
+</table>
+
+<h3 id="anwendungen">Anwendungen des Machine Learnings <span class="folie">F5</span></h3>
+<table>
+  <thead><tr><th>Anwendung</th><th>gelernte Abbildung</th></tr></thead>
+  <tbody>
+    <tr><td>Zero-Shot-Segmentierung</td><td>$f(\text{Bild}) \to (\text{Region} + \text{Text})$</td></tr>
+    <tr><td>Vorhersage der 3D-Proteinstruktur (AlphaFold)</td><td>$f(\text{Aminosäuresequenz}) \to \text{3D-Proteinstruktur}$</td></tr>
+    <tr><td>Bildgenerierung durch Diffusionsmodelle</td><td>$f(\text{Prompt}, \text{Rauschen}) \to \text{Bild}$</td></tr>
+  </tbody>
+</table>
+
+<h2 id="lernarten">Lernarten <span class="folie">F6–F9</span></h2>
+<p>Die Lernarten werden anhand der Information unterschieden, aus der gelernt wird.</p>
+<div class="box merk">
+  <div class="box-title">Kriterien der Unterscheidung <span class="anzahl">3</span></div>
+  <ol>
+    <li>Level an Überwachung → Verfügbarkeit von Beschriftungen</li>
+    <li>Verlässlichkeit der Trainingsdaten (Widersprüche)</li>
+    <li>Resultat → Stärken und Schwächen der resultierenden Modelle</li>
+  </ol>
+</div>
+<table>
+  <thead><tr><th></th><th>Supervised Learning</th><th>Unsupervised Learning</th><th>Reinforcement Learning</th></tr></thead>
+  <tbody>
+    <tr><td>Daten</td><td>Trainingsdaten $X$ mit Label $y$</td><td>nur Trainingsdaten $X$, kein Label</td><td>Zustand, Aktion und Erfolg ja/nein</td></tr>
+    <tr><td>Modell liefert</td><td>vorausgesagtes Label $y'$</td><td>Struktur der Daten</td><td>Aktion</td></tr>
+    <tr><td>Lernsignal (Abbildung F6)</td><td>Fehler zwischen $y$ und $y'$</td><td>eigenständige Extrahierung</td><td>Aktionen abhängig vom Zustand</td></tr>
+    <tr><td>Leitidee</td><td>Lernen durch Nachahmung</td><td>Modell erkennt selbst Muster</td><td>Lernen durch Interaktion</td></tr>
+  </tbody>
+</table>
+<div class="box hinweis">
+  <div class="box-title">Hinweis · Abbildung auf F6</div>
+  <p>In der Abbildung stehen beim Reinforcement Learning ebenfalls die Spaltenköpfe »Trainingsdaten $X$« und »Label $y$«. Darunter sind Zustand und Aktion bzw. »Erfolg ja/nein« eingetragen. Es gibt also kein Label im Sinn von Supervised Learning, sondern nur eine Rückmeldung über den Erfolg.</p>
+</div>
+
+<h3 id="supervised-kurz">Supervised Learning <span class="folie">F7</span></h3>
+<p><strong>Lernen durch Nachahmung.</strong> Trainingsdaten $X$ haben eine zugehörige Beschriftung (Label) $y$. Gelernt wird die Abbildung $f: X \mapsto y$.</p>
+<div class="box def">
+  <div class="box-title">Definition</div>
+  <p><strong>Ground Truth</strong> Jedes Label $y$ gilt als »wahre« Referenzantwort.</p>
+  <p><strong>Fehler</strong> Er ist direkt aus der Differenz zwischen Voraussage $y'$ und Label $y$ messbar.</p>
+</div>
+<p>Beispiele sind Bildklassifikation (Katze, Hund, Auto, …) und Objektdetektion (Bounding Box mit Label).</p>
+
+<h3 id="unsupervised-kurz">Unsupervised Learning <span class="folie">F8</span></h3>
+<p><strong>Lernen ohne Beschriftung bzw. Label anhand der Eingabe $X$.</strong> Das Modell erkennt selbst Muster und Strukturen.</p>
+<ul>
+  <li>Beispiel <strong>Dimensionsreduktion</strong>, eine kompakte Darstellung hochdimensionaler Daten (z. B. PCA)</li>
+  <li>Beispiel <strong>Repräsentations-Lernen</strong> in Foundation Models (DINO, BERT)</li>
+</ul>
+<table>
+  <thead><tr><th>Verfahren</th><th>gelernte Struktur</th></tr></thead>
+  <tbody>
+    <tr><td>Principal Component Analysis (PCA)</td><td>maximale Varianz</td></tr>
+    <tr><td>DINOv2 Foundation Model</td><td>maximale Entropie</td></tr>
+  </tbody>
+</table>
+<div class="box hinweis">
+  <div class="box-title">Hinweis · Einordnung von DINO und BERT</div>
+  <p>DINO und BERT werden in der Literatur meist als <em>self-supervised</em> bezeichnet. Sie erzeugen ihr Lernsignal aus den Daten selbst, z. B. aus verdeckten Wörtern oder verschiedenen Bildausschnitten. Die Folie zählt sie zum Unsupervised Learning, weil keine menschlichen Labels nötig sind. »Max. Entropie« ist eine starke Vereinfachung des DINO-Trainingsziels.</p>
+</div>
+
+<h3 id="rl">Reinforcement Learning <span class="folie">F9</span></h3>
+<p><strong>Lernen durch Interaktion</strong>, ähnlich einem Regelkreis.</p>
+<ul>
+  <li>Der Agent ist im Zustand $s_t$ und wählt eine Aktion $a_t$.</li>
+  <li>Die Umgebung (Environment) liefert einen neuen Zustand $s_{t+1}$ und eine Belohnung (Reward) $R_{t+1}$.</li>
+  <li>Vergleichbar mit Brett- und Computerspielen (Reward = Score).</li>
+  <li>Robotik: Greifen, Navigation, Balancieren.</li>
+</ul>
+<div class="box merk">
+  <div class="box-title">Problem gegenüber Supervised Learning</div>
+  <p>Das Feedback kommt nur <strong>verzögert und spärlich</strong>. Daraus folgt das <strong>Credit Assignment Problem</strong>.</p>
+</div>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · Credit Assignment Problem</div>
+  <p>Kommt die Belohnung erst am Ende einer langen Aktionsfolge, ist unklar, welche der vielen Aktionen sie verursacht hat. Ein Roboter, der nach 200 Schritten einen Greifversuch als Erfolg gemeldet bekommt, weiß nicht, welche Gelenkbewegung entscheidend war. Bei Supervised Learning gibt es dagegen für jedes Beispiel sofort einen Fehler.</p>
+</div>
+
+<h2 id="supervised">Supervised Learning <span class="folie">F11–F20</span></h2>
+<h3 id="grundlagen">Grundlagen <span class="folie">F11</span></h3>
+<table>
+  <thead><tr><th>Aufgabe</th><th>Voraussage</th><th>Beispiel</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Klassifizierung</strong></td><td>diskrete Variable</td><td>Hund vs. Katze auf einem Bild</td></tr>
+    <tr><td><strong>Regression</strong></td><td>kontinuierliche Variable</td><td>Hauspreis</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li><strong>Input</strong> sind Pixelwerte oder Merkmale bzw. Deskriptoren. Diese können händisch modelliert, statistisch oder gelernt sein.</li>
+  <li>Beispiel: Bilder von Hunden und Katzen → ViT Foundation Model → selbsttrainiertes Klassifizierungsmodell.</li>
+  <li><strong>Klassisches Vorgehen</strong> sind k-Nearest Neighbour (kNN) und Support Vector Machine (SVM). Die Erklärung steht in der Kursliteratur.</li>
+  <li>Stattdessen zeigt die Einheit ein generisches Framework für Learning und Regression (Ausblick Deep Learning).</li>
+</ul>
+
+<h3 id="regression">Regression am Beispiel Wohnfläche und Preis <span class="folie">F12–F14</span></h3>
+<p>Ziel von Supervised Learning ist eine Funktion $f: X \to y$, die für den Input $X$ so gut wie möglich den Output $y$ ausgibt. Im Beispiel beeinflusst die Wohnfläche zu einem großen Teil den Verkaufspreis. Eine größere Fläche bedeutet einen höheren Preis. Der Preis hängt jedoch auch von weiteren Faktoren ab. Deshalb liegen die beobachteten Verkaufspreise nicht exakt auf einer Linie.</p>
+<p>Bei der Regression wird ein <strong>kontinuierlicher Zahlenwert</strong> vorhergesagt, der die Daten am besten repräsentiert (hier Wohnfläche → Verkaufspreis). Das Modell beschreibt den allgemeinen Zusammenhang in den Daten. <span class="folie">F14</span></p>
+<div class="box merk">
+  <div class="box-title">Ziel und Anforderungen an $f$ <span class="anzahl">2</span></div>
+  <p>Gesucht ist eine Funktion $f$, die die Trendlinie abbildet und zwischen Datenpunkten interpoliert. <span class="folie">F13</span></p>
+  <ol>
+    <li><strong>Flexibilität:</strong> $f$ passt sich an $X$ an, um $y$ zu erzeugen. Dazu werden die Parameter der Funktion geändert.</li>
+    <li><strong>Generalisierung:</strong> $f$ soll das Problem lösen und nicht nur auf $X$ anwendbar sein. Neue, noch nicht gesehene Beispiele sollen auch richtig erkannt werden.</li>
+  </ol>
+  <p>Das bereitet in der Praxis Kopfschmerzen. Mehr dazu in der Vorlesung zu Deep Learning.</p>
+</div>
+
+<h3 id="linreg">Lineare Regression <span class="folie">F15–F16</span></h3>
+<div class="box formel">
+  <div class="box-title">Formel · lineares Regressionsmodell</div>
+  $$\hat y = w x + b$$
+  <ul class="symbole">
+    <li>$x$ Wohnfläche in m²</li>
+    <li>$\hat y$ vorhergesagter Verkaufspreis in Tsd. Euro</li>
+    <li>$w$ Steigung der Geraden in Tsd. Euro pro m²</li>
+    <li>$b$ Achsenabschnitt in Tsd. Euro</li>
+  </ul>
+</div>
+<p>Das Modell soll $w$ und $b$ so wählen, dass die Gerade möglichst gut zu den beobachteten Daten passt. Die Regressionsgerade trifft die Daten nicht perfekt. Für jedes Haus entsteht ein Fehler zwischen dem tatsächlichen Preis $y$ und dem vorhergesagten Preis $\hat y$.</p>
+<div class="box def">
+  <div class="box-title">Definition</div>
+  <p>Das <strong>Residual</strong> ist der Fehler für ein Haus, $y - \hat y$. Dabei ist $y$ der tatsächliche Verkaufspreis.</p>
+</div>
+
+<h3 id="loss">Loss-Funktion <span class="folie">F17–F18</span></h3>
+<p>Die einzelnen Residuen zeigen den Fehler für jeweils ein Haus. Für das Training braucht man jedoch einen einzigen Wert, der beschreibt, wie gut das Modell insgesamt ist.</p>
+<div class="box formel">
+  <div class="box-title">Formel · Mean Squared Error</div>
+  $$L = \frac{1}{N} \sum_{i=1}^{N} \left(y_i - \hat y_i\right)^2$$
+  <ul class="symbole">
+    <li>$y_i$ tatsächlicher Verkaufspreis, $\hat y_i$ vorhergesagter Verkaufspreis</li>
+    <li>$N$ Anzahl der Häuser</li>
+    <li>Einheit (Tsd. Euro)²</li>
+  </ul>
+</div>
+<div class="box rechnen">
+  <div class="box-title">So rechnet man · warum quadrieren? <span class="folie">F18</span></div>
+  <table>
+    <thead><tr><th>ohne Quadrieren</th><th>mit Quadrieren</th></tr></thead>
+    <tbody>
+      <tr><td>$e_1 = +20$</td><td>$e_1^2 = 400$</td></tr>
+      <tr><td>$e_2 = -20$</td><td>$e_2^2 = 400$</td></tr>
+      <tr><td>$e_1 + e_2 = 0$</td><td>$e_1^2 + e_2^2 = 800$</td></tr>
+      <tr><td>Die Fehler würden sich aufheben.</td><td>Beide Fehler gehen in den Loss ein.</td></tr>
+    </tbody>
+  </table>
+  <p>Große Abweichungen erhalten zusätzlich mehr Gewicht. Ein Fehler von 40 zählt mit 1600, also viermal so viel wie ein Fehler von 20.</p>
+</div>
+<div class="box rechnen">
+  <div class="box-title">So rechnet man · MSE und Vorhersage (eigenes Beispiel)</div>
+  <p>Gegeben: drei Häuser $(x, y) = (50;\ 200)$, $(100;\ 330)$, $(150;\ 560)$ mit $x$ in m² und $y$ in Tsd. Euro. Modell $\hat y = 3{,}5\,x + 20$.</p>
+  <ol>
+    <li>Vorhersagen: $\hat y_1 = 3{,}5\cdot50 + 20 = 195$, $\hat y_2 = 370$, $\hat y_3 = 545$.</li>
+    <li>Residuen: $y_i - \hat y_i = 5$, $-40$, $15$.</li>
+    <li>Quadrate: $25$, $1600$, $225$, Summe $1850$.</li>
+    <li>$L = \frac{1850}{3} \approx 616{,}7\,(\text{Tsd. Euro})^2$.</li>
+    <li>Anwendung auf ein neues Haus mit 120 m²: $\hat y = 3{,}5\cdot120 + 20 = 440$ Tsd. Euro.</li>
+  </ol>
+  <p>Das mittlere Haus dominiert den Loss. Sein Residual ist achtmal so groß wie das erste, sein Beitrag 64-mal so groß.</p>
+</div>
+
+<h3 id="optimierung">Wie findet das Modell die beste Gerade? <span class="folie">F19</span></h3>
+<p>Das Modell verändert schrittweise die Parameter der Geraden $\hat y = wx + b$. Dabei verändert $w$ die Steigung und $b$ verschiebt die Gerade.</p>
+<ul>
+  <li><strong>Basis</strong> ist die partielle Ableitung der Fehlerfunktion nach den Modellparametern.</li>
+  <li>Die Modellparameter werden in kleinen Schritten in Richtung des geringsten Fehlers angepasst.</li>
+  <li>Nach jeder Änderung wird der Loss neu berechnet.</li>
+</ul>
+<p class="no-math"><strong>Parameter ändern → Vorhersagen berechnen → Loss bestimmen</strong></p>
+<p>Ziel ist die Kombination von $w$ und $b$, für die der Loss möglichst klein ist.</p>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · Gradientenabstieg für die lineare Regression</div>
+  <p>Die Folie nennt nur die Idee. Die partiellen Ableitungen des MSE sind</p>
+  $$\frac{\partial L}{\partial w} = -\frac{2}{N}\sum_{i=1}^{N} x_i\,(y_i - \hat y_i), \qquad \frac{\partial L}{\partial b} = -\frac{2}{N}\sum_{i=1}^{N} (y_i - \hat y_i)$$
+  <p>Ein Schritt mit Lernrate $\eta$ lautet $w \leftarrow w - \eta\,\frac{\partial L}{\partial w}$ und $b \leftarrow b - \eta\,\frac{\partial L}{\partial b}$. Im Beispiel oben ist $\sum x_i(y_i - \hat y_i) = 250 - 4000 + 2250 = -1500$, also $\frac{\partial L}{\partial w} = 1000$. Die Steigung ist zu groß und wird verkleinert. Für die lineare Regression gibt es auch eine geschlossene Lösung (Least Squares). Der Gradientenabstieg ist aber das generische Verfahren, das auch für neuronale Netze funktioniert.</p>
+</div>
+
+<div data-viz="k6-regression" data-title="Lineare Regression und Gradientenabstieg">Die Punkte sind aus der Abbildung auf F12 abgelesen. Mit den Reglern $w$ und $b$ lässt sich die Gerade von Hand anpassen. Die roten Linien sind die Residuen, der MSE steht darunter. »Gradientenabstieg« führt die Schritte aus der eigenen Ergänzung aus. Intern wird die Wohnfläche dafür auf $\tilde x = (x - 100)/40$ normiert, sonst bräuchten $w$ und $b$ sehr unterschiedliche Lernraten. Bis $\eta \approx 0{,}99$ konvergiert der Abstieg, darüber schaukelt er sich auf. »±20 Beispiel« zeigt die Rechnung von F18.</div>
+
+<h3 id="training-anwendung">Training und Anwendung <span class="folie">F20</span></h3>
+<table>
+  <thead><tr><th>Training</th><th>Anwendung</th></tr></thead>
+  <tbody>
+    <tr><td>$x + y \longrightarrow$ Modell</td><td>$x \longrightarrow$ trainiertes Modell $\longrightarrow \hat y$</td></tr>
+    <tr><td>Wohnfläche $x$ ist bekannt.</td><td>Nur die Wohnfläche ist bekannt.</td></tr>
+    <tr><td>Verkaufspreis $y$ ist bekannt.</td><td>Der tatsächliche Preis ist unbekannt.</td></tr>
+    <tr><td>Der Loss liefert das Lernsignal.</td><td>Das Modell sagt den Preis voraus.</td></tr>
+    <tr><td>Die Modellparameter werden angepasst.</td><td></td></tr>
+  </tbody>
+</table>
+
+<h2 id="unsupervised">Unsupervised Learning <span class="folie">F22–F29</span></h2>
+<h3 id="ohne-gt">Was passiert ohne Ground Truth? <span class="folie">F22</span></h3>
+<p>Beim Supervised Learning hat man $(\mathbf x, y)$, also Features und eine bekannte richtige Ausgabe. Beim Unsupervised Learning hat man nur $\mathbf x$. Das Modell soll selbst Strukturen in den Daten erkennen. Das führt zu einer Reduktion der Dimension von $\mathbf x$.</p>
+<div class="box merk">
+  <div class="box-title">Anwendung in Robotik und Bildverarbeitung <span class="anzahl">2</span></div>
+  <ol>
+    <li><strong>Clustering:</strong> Zuordnung von Messdaten in Gruppen (Cluster). Die Daten werden auf eine Integer-Clusterzuordnung reduziert.</li>
+    <li><strong>Gelernte Merkmale:</strong> Hauptkomponentenanalyse (Principal Component Analysis). Dimensionsreduktion von Daten, Achtung Informationsverlust.</li>
+  </ol>
+</div>
+
+<h3 id="clustering">Clustering <span class="folie">F23–F25</span></h3>
+<div class="box def">
+  <div class="box-title">Definition</div>
+  <p>Beim <strong>Clustering</strong> werden ähnliche Datenpunkte zu Gruppen zusammengefasst. Diese Gruppen heißen <strong>Cluster</strong>. Das Modell erhält keine vorgegebenen Klassen, sondern entdeckt die Gruppen anhand der vorhandenen Features.</p>
+</div>
+<div class="box merk">
+  <div class="box-title">Eigenschaften von Clustern <span class="anzahl">3</span></div>
+  <ol>
+    <li>Datenpunkte innerhalb eines Clusters sollen sich ähnlich sein.</li>
+    <li>Datenpunkte aus verschiedenen Clustern sollen sich möglichst unterscheiden.</li>
+    <li>Die Cluster sind vorher nicht bekannt.</li>
+  </ol>
+</div>
+<p>Am Beispiel von Immobilien wird jedes Haus durch Features beschrieben, etwa Wohnfläche und Verkaufspreis. Das Clustering-Verfahren sucht Gruppen ähnlicher Immobilien. <span class="folie">F24</span> Es könnte zum Beispiel drei Gruppen erkennen: kleine Wohnungen, mittlere Häuser und große Immobilien. Wichtig ist, dass diese Gruppen <strong>nicht vorgegeben</strong> sind. Sie werden nur aus den <strong>Features</strong> erkannt. <span class="folie">F25</span></p>
+
+<h3 id="verfahren">Clusterverfahren <span class="folie">F26</span></h3>
+<ul>
+  <li>Form der Cluster und Hyperparameter hängen vom genutzten Clusteringverfahren ab.</li>
+  <li>Üblicherweise ist die <strong>Anzahl der Cluster</strong> als Hyperparameter vorgegeben.</li>
+  <li>Beim <strong>Density-Based Clustering</strong> ist die Anzahl der Cluster kein Hyperparameter. Sie wird anhand der Punktedichte ermittelt.</li>
+  <li>Diskussion auf der Folie: Anwendung von Clustering in Computer Vision und Roboterregelung.</li>
+</ul>
+<p>Die Abbildung (scikit-learn) zeigt dieselben Datensätze mit vier Verfahren (Single, Average, Complete und Ward Linkage). Je nach Verfahren entstehen andere Cluster.</p>
+
+<h3 id="kmeans-knn">k-Means und kNN <span class="folie">F27</span></h3>
+<p>Idee von <strong>k-Means-Clustering</strong> ist die Zuordnung von Datenpunkten mittels euklidischer Distanz zu anderen Punkten. Die Folie verweist auf k-Means-Clustering ↔ kNN-Klassifizierung. Zuerst werden Cluster-Zentren festgelegt. Dann wird anhand der $k$ nächsten Nachbarn entschieden, zu welchem Cluster der Datenpunkt gehört.</p>
+<ul>
+  <li>$k = 1$ ergibt eine einfache Interpolation der Nachbarn.</li>
+  <li>Hohes $k$ ergibt eine Glättung in Grenzbereichen.</li>
+</ul>
+<p>In der Abbildung liegt ein »Fitted Point« in der Mitte. Mit kleinem $k$ (innerer Kreis) wird er Klasse 1 zugeordnet, mit größerem $k$ (äußerer Kreis) Klasse 2. Der innere Kreis enthält drei Quadrate und eine Raute, die Mehrheit sind Quadrate. Im äußeren Kreis überwiegen die Rauten, die Mehrheit kippt zu Klasse 2.</p>
+<div class="box hinweis">
+  <div class="box-title">Hinweis · die Folie vermischt zwei Verfahren</div>
+  <p>k-Means und kNN sind verschiedene Verfahren mit verschiedenem $k$.</p>
+  <ul>
+    <li><strong>k-Means</strong> ist Clustering (unsupervised). $k$ ist die Anzahl der Cluster. Jeder Punkt kommt zum nächsten Zentrum.</li>
+    <li><strong>kNN</strong> (k-Nearest Neighbour) ist Klassifikation (supervised). $k$ ist die Anzahl der Nachbarn. Ein neuer Punkt bekommt die Mehrheitsklasse seiner $k$ nächsten beschrifteten Nachbarn. Es gibt keine Zentren.</li>
+  </ul>
+  <p>Die Aussagen zu $k = 1$ und hohem $k$ sowie die Abbildung gehören zu kNN. Auf F11 steht außerdem »Neigbour« statt »Neighbour«.</p>
+</div>
+
+<div data-viz="k6-knn" data-title="kNN-Klassifikation nach der Abbildung auf F27">Der Anfragepunkt lässt sich ziehen. Der Kreis umschließt die $k$ nächsten Nachbarn, entschieden wird per Mehrheit. Die Punkte sind ein vereinfachter Nachbau der Abbildung, nicht die Folienpunkte. Hier gilt bei $k = 3$ Klasse 1 (zwei Quadrate, eine Raute) und bei $k = 7$ Klasse 2 (zwei Quadrate, fünf Rauten). Mit eingefärbten Entscheidungsgebieten sieht man die Wirkung von $k$. Bei $k = 1$ ist die Grenze zerklüftet, bei großem $k$ glatt.</div>
+
+<h3 id="kmeans">k-Means-Clustering <span class="folie">F28–F29</span></h3>
+<p>k-Means ist ein einfaches Verfahren zum Clustering. Die Daten sollen in $k$ Gruppen aufgeteilt werden. Jede Gruppe wird durch ein <strong>Zentrum</strong> beschrieben. Die Punkte werden jeweils dem <strong>nächstgelegenen Zentrum</strong> zugeordnet. Die Abbildung auf F28 zeigt das Ergebnis für die zwölf Immobilien von F25 mit $k = 3$. Jedes Cluster ist eingefärbt, sein Zentrum ist mit × markiert.</p>
+<div class="box merk">
+  <div class="box-title">Ablauf · k-Means <span class="anzahl">5</span></div>
+  <ol>
+    <li>Wähle die Anzahl der Cluster $k$.</li>
+    <li>Initialisiere $k$ Clusterzentren.</li>
+    <li>Ordne jeden Datenpunkt dem nächsten Zentrum zu.</li>
+    <li>Berechne für jedes Cluster ein neues Zentrum.</li>
+    <li>Wiederhole die Schritte 3 und 4, bis sich die Zuordnung kaum noch ändert.</li>
+  </ol>
+  <p class="no-math">Zentren wählen → Punkte zuordnen → Zentren aktualisieren → wiederholen</p>
+</div>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · Formeln zu k-Means</div>
+  <p>Zuordnung und neues Zentrum lauten</p>
+  $$c(\mathbf x_n) = \arg\min_j \lVert \mathbf x_n - \boldsymbol\mu_j \rVert, \qquad \boldsymbol\mu_j = \frac{1}{|C_j|}\sum_{\mathbf x_n \in C_j} \mathbf x_n$$
+  <p>Beide Schritte verkleinern die Summe der quadrierten Abstände $J = \sum_n \lVert\mathbf x_n - \boldsymbol\mu_{c(\mathbf x_n)}\rVert^2$. Deshalb konvergiert k-Means immer, aber nur in ein lokales Minimum. Das Ergebnis hängt von der Initialisierung ab. Bei Merkmalen mit sehr unterschiedlichen Wertebereichen (m² gegen Tsd. Euro) dominiert das Merkmal mit dem größeren Bereich die Distanz. In der Praxis normiert man die Merkmale vorher.</p>
+</div>
+<div class="box rechnen">
+  <div class="box-title">So rechnet man · eine k-Means-Iteration (eigenes Beispiel)</div>
+  <p>Gegeben: sechs Immobilien $A(40;\ 150)$, $B(50;\ 180)$, $C(100;\ 360)$, $D(110;\ 420)$, $E(150;\ 600)$, $F(160;\ 640)$ mit Fläche in m² und Preis in Tsd. Euro, $k = 2$, Startzentren $\boldsymbol\mu_1 = A$ und $\boldsymbol\mu_2 = D$.</p>
+  <ol>
+    <li>Zuordnen über die euklidische Distanz:
+      <table>
+        <thead><tr><th>Punkt</th><th>Abstand zu $\boldsymbol\mu_1 = (40;\ 150)$</th><th>Abstand zu $\boldsymbol\mu_2 = (110;\ 420)$</th><th>Cluster</th></tr></thead>
+        <tbody>
+          <tr><td>A</td><td>0</td><td>278,9</td><td>1</td></tr>
+          <tr><td>B</td><td>$\sqrt{10^2 + 30^2} = 31{,}6$</td><td>247,4</td><td>1</td></tr>
+          <tr><td>C</td><td>218,4</td><td>$\sqrt{10^2 + 60^2} = 60{,}8$</td><td>2</td></tr>
+          <tr><td>D</td><td>278,9</td><td>0</td><td>2</td></tr>
+          <tr><td>E</td><td>463,2</td><td>184,4</td><td>2</td></tr>
+          <tr><td>F</td><td>504,5</td><td>225,6</td><td>2</td></tr>
+        </tbody>
+      </table></li>
+    <li>Zentren neu berechnen:
+      $$\boldsymbol\mu_1 = \tfrac{1}{2}\big((40;\ 150) + (50;\ 180)\big) = (45;\ 165)$$
+      $$\boldsymbol\mu_2 = \tfrac{1}{4}\big((100;\ 360) + (110;\ 420) + (150;\ 600) + (160;\ 640)\big) = (130;\ 505)$$</li>
+    <li>Erneut zuordnen: Der kritische Punkt $C$ hat zu $\boldsymbol\mu_1$ den Abstand $\sqrt{55^2 + 195^2} = 202{,}6$ und zu $\boldsymbol\mu_2$ den Abstand $\sqrt{30^2 + 145^2} = 148{,}1$. Er bleibt in Cluster 2. Die Zuordnung ändert sich nicht mehr, k-Means ist konvergiert.</li>
+  </ol>
+</div>
+
+<div data-viz="k6-kmeans" data-title="k-Means Schritt für Schritt" data-badge="Animation">Die zwölf Punkte von F25 plus 18 ähnliche Punkte. Jeder Klick auf »Schritt« führt abwechselnd Schritt 3 (zuordnen, Punkte werden eingefärbt) und Schritt 4 (Zentren rücken in den Mittelwert ihres Clusters) aus. Die gestrichelten Linien zeigen die Zuordnung. Mit $k = 3$ entstehen die drei Gruppen der Folie. Gerechnet wird in den Originaleinheiten, deshalb zählt der Preis in der Distanz stärker als die Fläche.</div>
+
+<h2 id="pca">Statistische Merkmale: PCA <span class="folie">F31–F38</span></h2>
+<div class="box def">
+  <div class="box-title">Definition</div>
+  <p>Die <strong>Principal Component Analysis (PCA)</strong> ist eine lineare Projektion in einen niedrigdimensionalen Raum (Bishop, 2006). Sie minimiert den quadratischen Fehler der Projektion. Das Ergebnis sind Daten mit niedrigerer Dimension, die dekorreliert sind.</p>
+</div>
+<div class="box merk">
+  <div class="box-title">PCA in der Praxis <span class="anzahl">3</span></div>
+  <ol>
+    <li>Sie lernt eine lineare Projektion aus den Trainingsdaten (Unsupervised Learning).</li>
+    <li>Die Hauptkomponenten liegen entlang maximaler Varianz.</li>
+    <li>Die Projektion ist auf neue Samples anwendbar.</li>
+  </ol>
+</div>
+
+<h3 id="dinov3">Beispiel: semantische Datenvisualisierung <span class="folie">F32</span></h3>
+<ul>
+  <li>Ausgangslage sind hochdimensionale Merkmale, die ein Bild beschreiben.</li>
+  <li>Ziel ist eine Visualisierung.</li>
+  <li>Die PCA projiziert die latenten Merkmale aus <strong>DINOv3</strong> von <strong>384 Dimensionen auf 3</strong> (RGB-Kanäle).</li>
+  <li>Gleiche Farbe bedeutet ähnliche Semantik. Das funktioniert bei beliebigen Auflösungen (512 × 512 bis 4096 × 4096).</li>
+</ul>
+
+<h3 id="notation">Mathematische Notation <span class="folie">F33</span></h3>
+<table>
+  <thead><tr><th>Symbol</th><th>Bedeutung</th></tr></thead>
+  <tbody>
+    <tr><td>$N$</td><td>Anzahl der Datenpunkte</td></tr>
+    <tr><td>$D$</td><td>ursprüngliche Dimension der Daten</td></tr>
+    <tr><td>$d$</td><td>reduzierte Dimension mit $d \lt D$</td></tr>
+    <tr><td>$\mathbf x_n \in \mathbb R^D$</td><td>$n$-ter Datenpunkt</td></tr>
+    <tr><td>$\boldsymbol\mu \in \mathbb R^D$</td><td>Mittelwert der Daten</td></tr>
+    <tr><td>$\tilde{\mathbf x}_n = \mathbf x_n - \boldsymbol\mu$</td><td>zentrierter Datenpunkt</td></tr>
+    <tr><td>$\boldsymbol\Sigma \in \mathbb R^{D\times D}$</td><td>Kovarianzmatrix</td></tr>
+    <tr><td>$\mathbf u_j \in \mathbb R^D$</td><td>$j$-te Hauptkomponente bzw. Projektionsrichtung</td></tr>
+    <tr><td>$\lambda_j$</td><td>zugehöriger Eigenwert bzw. erklärte Varianz</td></tr>
+    <tr><td>$\mathbf W \in \mathbb R^{D\times d}$</td><td>Projektionsmatrix aus $d$ Hauptkomponenten</td></tr>
+    <tr><td>$\mathbf z \in \mathbb R^d$</td><td>reduzierte Darstellung eines Datenpunktes</td></tr>
+  </tbody>
+</table>
+
+<h3 id="vorgehen">Vorgehen <span class="folie">F34</span></h3>
+<p>Ausgangslage sind Datenpunkte $\mathbf x_n \in \mathbb R^D$. Ziel ist eine Darstellung mit weniger Dimensionen $d \lt D$. Zunächst werden die Daten um ihren Mittelwert zentriert.</p>
+<div class="box formel">
+  <div class="box-title">Formel · Zentrieren</div>
+  $$\tilde{\mathbf x}_n = \mathbf x_n - \boldsymbol\mu, \qquad \boldsymbol\mu = \frac{1}{N}\sum_{n=1}^{N} \mathbf x_n$$
+</div>
+<p>Gesucht werden Richtungen, entlang derer die Daten möglichst stark variieren. Hohe Varianz wird als hohe Relevanz der Richtung interpretiert. Dimensionen mit geringer Varianz können verworfen werden.</p>
+
+<h3 id="hauptkomponenten">Hauptkomponenten <span class="folie">F35–F36</span></h3>
+<div class="box formel">
+  <div class="box-title">Formel · Kovarianz, Varianz in Richtung $\mathbf u$, erste Hauptkomponente</div>
+  $$\boldsymbol\Sigma = \frac{1}{N}\sum_{n=1}^{N} \tilde{\mathbf x}_n\tilde{\mathbf x}_n^T, \qquad \sigma^2 = \mathbf u^T\boldsymbol\Sigma\,\mathbf u, \qquad \mathbf u_1^* = \arg\max_{\lVert\mathbf u_1\rVert = 1} \left(\mathbf u_1^T\boldsymbol\Sigma\,\mathbf u_1\right)$$
+  <ul class="symbole">
+    <li>$\boldsymbol\Sigma$ beschreibt die Streuung der Daten</li>
+    <li>$\mathbf u$ Einheitsvektor, $\sigma^2$ Varianz nach Projektion auf $\mathbf u$</li>
+    <li>$\mathbf u_1^*$ Richtung mit maximaler Varianz</li>
+  </ul>
+</div>
+<p>Das Optimierungsproblem führt auf ein <strong>Eigenwertproblem</strong>. <span class="folie">F36</span></p>
+<div class="box formel">
+  <div class="box-title">Formel · Lösung</div>
+  $$\boldsymbol\Sigma\,\mathbf u_j = \lambda_j\,\mathbf u_j, \qquad \lambda_1 \ge \lambda_2 \ge \dots \ge \lambda_D, \qquad \mathbf W = \begin{bmatrix} \mathbf u_1 & \dots & \mathbf u_d \end{bmatrix}$$
+  <ul class="symbole">
+    <li>$\mathbf u_j$ Eigenvektor → Richtung der Hauptkomponente</li>
+    <li>$\lambda_j$ Eigenwert → Varianz entlang dieser Richtung</li>
+    <li>Eigenvektoren werden nach absteigendem Eigenwert sortiert. Die ersten $d$ bilden die Projektionsmatrix.</li>
+  </ul>
+</div>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · warum ein Eigenwertproblem</div>
+  <p>Maximiert wird $\mathbf u^T\boldsymbol\Sigma\mathbf u$ unter der Nebenbedingung $\mathbf u^T\mathbf u = 1$. Mit dem Lagrange-Multiplikator $\lambda$ ergibt die Ableitung von $\mathbf u^T\boldsymbol\Sigma\mathbf u - \lambda(\mathbf u^T\mathbf u - 1)$ nach $\mathbf u$ die Bedingung $2\boldsymbol\Sigma\mathbf u - 2\lambda\mathbf u = \mathbf 0$, also $\boldsymbol\Sigma\mathbf u = \lambda\mathbf u$. Eingesetzt gilt $\sigma^2 = \mathbf u^T\boldsymbol\Sigma\mathbf u = \lambda$. Der größte Eigenwert liefert also die größte Varianz. Die Folie nutzt $\frac{1}{N}$ in der Kovarianz. In der Statistik ist auch $\frac{1}{N-1}$ üblich. Die Eigenvektoren ändern sich dadurch nicht.</p>
+</div>
+
+<h3 id="reduktion">Dimensionsreduktion <span class="folie">F37</span></h3>
+<div class="box formel">
+  <div class="box-title">Formel · Projektion, erhaltene Varianz, Rekonstruktion</div>
+  $$\mathbf z = \mathbf W^T(\mathbf x - \boldsymbol\mu), \quad \mathbf x \in \mathbb R^D \to \mathbf z \in \mathbb R^d, \qquad \text{Anteil} = \frac{\sum_{j=1}^{d}\lambda_j}{\sum_{j=1}^{D}\lambda_j}, \qquad \hat{\mathbf x} = \boldsymbol\mu + \mathbf W\mathbf z$$
+  <ul class="symbole">
+    <li>$\mathbf z$ Projektion in den reduzierten Merkmalsraum</li>
+    <li>Die Wahl von $d$ bestimmt Kompression gegen Informationsverlust.</li>
+    <li>$\hat{\mathbf x}$ Approximation der ursprünglichen Daten</li>
+  </ul>
+  <p>PCA minimiert gleichzeitig den quadratischen Rekonstruktionsfehler.</p>
+</div>
+
+<div data-viz="k6-pca" data-title="PCA in 2D: Varianz und Rekonstruktion">Die Richtung $\mathbf u$ lässt sich durch Ziehen im Bild oder mit dem Regler drehen. Jeder Punkt wird auf die Gerade durch $\boldsymbol\mu$ projiziert, $z = \mathbf u^T(\mathbf x - \boldsymbol\mu)$. Die blauen Punkte sind die Rekonstruktionen $\hat{\mathbf x} = \boldsymbol\mu + \mathbf u z$ mit $d = 1$. Die Kurve unten zeigt $\sigma^2 = \mathbf u^T\boldsymbol\Sigma\mathbf u$ über dem Winkel. Ihr Maximum ist $\lambda_1$ bei $\mathbf u = \mathbf u_1$, ihr Minimum $\lambda_2$. Varianz und mittlerer Rekonstruktionsfehler ergeben zusammen immer die Gesamtvarianz $\lambda_1 + \lambda_2$. Maximale Varianz heißt deshalb minimaler Rekonstruktionsfehler.</div>
+
+<div class="box rechnen">
+  <div class="box-title">So rechnet man · erhaltene Varianz (eigenes Beispiel)</div>
+  <p>Gegeben: $D = 4$ mit den Eigenwerten $\lambda = (5;\ 3;\ 1;\ 1)$. Gesucht ist der Anteil der erhaltenen Varianz für $d = 2$.</p>
+  $$\frac{\lambda_1 + \lambda_2}{\lambda_1 + \lambda_2 + \lambda_3 + \lambda_4} = \frac{5 + 3}{5 + 3 + 1 + 1} = \frac{8}{10} = 80\,\%$$
+  <p>Mit $d = 1$ wären es 50 %, mit $d = 3$ 90 %. Für 90 % braucht man also drei Hauptkomponenten.</p>
+</div>
+
+<div class="box rechnen">
+  <div class="box-title">So rechnet man · PCA in 2D von Hand (eigenes Beispiel)</div>
+  <p>Gegeben: vier Punkte $\mathbf x_1 = (4;\ 5)$, $\mathbf x_2 = (2;\ 1)$, $\mathbf x_3 = (5;\ 4)$, $\mathbf x_4 = (1;\ 2)$.</p>
+  <ol>
+    <li>Mittelwert: $\boldsymbol\mu = \frac{1}{4}(12;\ 12) = (3;\ 3)$.</li>
+    <li>Zentrieren: $\tilde{\mathbf x}_n = (1;\ 2),\ (-1;\ -2),\ (2;\ 1),\ (-2;\ -1)$.</li>
+    <li>Kovarianz mit $\frac{1}{N}$:
+      $$\Sigma_{11} = \tfrac{1 + 1 + 4 + 4}{4} = 2{,}5, \quad \Sigma_{22} = \tfrac{4 + 4 + 1 + 1}{4} = 2{,}5, \quad \Sigma_{12} = \tfrac{2 + 2 + 2 + 2}{4} = 2, \qquad \boldsymbol\Sigma = \begin{bmatrix} 2{,}5 & 2 \\ 2 & 2{,}5 \end{bmatrix}$$</li>
+    <li>Eigenwerte aus $\det(\boldsymbol\Sigma - \lambda\mathbf I) = (2{,}5 - \lambda)^2 - 4 = 0$, also $2{,}5 - \lambda = \pm 2$. Das ergibt $\lambda_1 = 4{,}5$ und $\lambda_2 = 0{,}5$.</li>
+    <li>Eigenvektoren: $\mathbf u_1 = \frac{1}{\sqrt2}(1;\ 1)$ und $\mathbf u_2 = \frac{1}{\sqrt2}(-1;\ 1)$. Probe: $\boldsymbol\Sigma(1;\ 1)^T = (4{,}5;\ 4{,}5)^T = 4{,}5\,(1;\ 1)^T$.</li>
+    <li>Erhaltene Varianz bei $d = 1$: $\frac{4{,}5}{4{,}5 + 0{,}5} = 90\,\%$.</li>
+    <li>Projektion von $\mathbf x_1$: $z = \mathbf u_1^T(\mathbf x_1 - \boldsymbol\mu) = \frac{1 + 2}{\sqrt2} \approx 2{,}12$.</li>
+    <li>Rekonstruktion: $\hat{\mathbf x}_1 = \boldsymbol\mu + \mathbf u_1 z = (3;\ 3) + \frac{3}{2}(1;\ 1) = (4{,}5;\ 4{,}5)$. Der Fehler ist $\mathbf x_1 - \hat{\mathbf x}_1 = (-0{,}5;\ 0{,}5)$ mit $\lVert\cdot\rVert^2 = 0{,}5$.</li>
+  </ol>
+  <p>Kontrolle: Alle vier Punkte haben den Rekonstruktionsfehler 0,5. Der Mittelwert 0,5 ist genau $\lambda_2$, die verworfene Varianz.</p>
+</div>
+
+<h3 id="anwendungen-pca">Anwendungen in sensorbasierter Roboterregelung <span class="folie">F38</span></h3>
+<div class="box merk">
+  <div class="box-title">Anwendungen der PCA <span class="anzahl">4</span></div>
+  <ol>
+    <li><strong>Dimensionsreduktion hochdimensionaler Daten:</strong> weniger Merkmale → geringerer Speicher- und Rechenaufwand</li>
+    <li><strong>Visualisierung:</strong> Projektion hochdimensionaler Merkmale auf 2 oder 3 Dimensionen, z. B. Visualisierung gelernter Bildmerkmale</li>
+    <li><strong>Vorverarbeitung für Machine Learning:</strong> Dekorrelation von Merkmalen, Reduktion redundanter oder schwach variierender Dimensionen → Feature Extraction</li>
+    <li><strong>Kompression und Rauschreduktion:</strong> Rekonstruktion nur aus den wichtigsten Hauptkomponenten → kleine bzw. für den Task irrelevante Varianzanteile werden verworfen</li>
+  </ol>
+</div>
+<div class="box hinweis">
+  <div class="box-title">Hinweis · Kleinigkeiten auf den Folien</div>
+  <ul>
+    <li>F38 schreibt »Rekonstruktion nur aus den wichtigsten $j$ Hauptkomponenten«. Gemeint ist die reduzierte Dimension $d$. $j$ ist sonst der Laufindex.</li>
+    <li>F7 nennt die Voraussage $y'$, ab F15 heißt sie $\hat y$. Beides ist dasselbe.</li>
+    <li>F12 trägt den Titel »Regession« statt »Regression«.</li>
+    <li>F22 sagt, Unsupervised Learning führe zu einer Reduktion der Dimension. Das trifft auf beide Beispiele zu. Beim Clustering wird ein Punkt auf eine einzige Clusternummer reduziert, bei der PCA auf $d$ Komponenten.</li>
+  </ul>
+</div>
+
+<h2 id="kurzfragen">Kurzfragen zum Kapitel</h2>
+<div class="kurzfrage">
+  <div class="q">Nenne die drei Lernarten und das Lernsignal jeder Art.</div>
+  <div class="reveal">Supervised Learning lernt aus dem Fehler zwischen Label $y$ und Voraussage $y'$. Unsupervised Learning hat kein Label und extrahiert Strukturen eigenständig. Reinforcement Learning lernt durch Interaktion aus einer Belohnung, die verzögert und spärlich kommt.</div>
+</div>
+<div class="kurzfrage">
+  <div class="q">Warum wird der Fehler im MSE quadriert?</div>
+  <div class="reveal">Ohne Quadrieren heben sich positive und negative Fehler auf, z. B. $+20 - 20 = 0$. Mit Quadrieren gehen beide ein, $400 + 400 = 800$. Große Abweichungen erhalten zusätzlich mehr Gewicht.</div>
+</div>
+<div class="kurzfrage">
+  <div class="q">Was ist bei k-Means das $k$ und was bei kNN?</div>
+  <div class="reveal">Bei k-Means ist $k$ die Anzahl der Cluster (Hyperparameter des Clusterings). Bei kNN ist $k$ die Anzahl der Nachbarn, über deren Klassen abgestimmt wird. Kleines $k$ ergibt eine zerklüftete Grenze, großes $k$ glättet.</div>
+</div>
+<div class="kurzfrage">
+  <div class="q">Wie bestimmt man die erste Hauptkomponente und welche Varianz hat sie?</div>
+  <div class="reveal">Sie maximiert $\mathbf u^T\boldsymbol\Sigma\mathbf u$ mit $\lVert\mathbf u\rVert = 1$. Das führt auf $\boldsymbol\Sigma\mathbf u = \lambda\mathbf u$. $\mathbf u_1$ ist der Eigenvektor zum größten Eigenwert $\lambda_1$, und die Varianz entlang $\mathbf u_1$ ist genau $\lambda_1$.</div>
+</div>
+<p><a class="btn" href="../fragen.html#k6">Alle Fragen zu Kapitel 6 üben →</a></p>
+
+<div class="footer">Zusammenfassung von Foliensatz 6 (Neuberger, Pammer, Schwaiger, Seyser). Folienangaben beziehen sich auf die Nummer in der Fußzeile. Eigene Ergänzungen sind violett markiert.</div>
+</main>
+</div>
+<script src="../vendor/katex/katex.min.js"></script>
+<script src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script src="../assets/core.js"></script>
+<script src="../assets/viz/k6.js"></script>
+</body>
+</html>

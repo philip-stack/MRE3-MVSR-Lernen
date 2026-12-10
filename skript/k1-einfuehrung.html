@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>K1 Einführung · MVSR Prüfung</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f7b8a'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='white'%3EM%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-page="skript" data-root="../" data-kapitel="1">
+<div class="page">
+<aside class="toc"></aside>
+<main>
+
+<div class="kicker">Kapitel 1 · Foliensatz 1</div>
+<h1>Einführung</h1>
+<p class="lead">Ein Roboter sieht zunächst nur Zahlen. Dieses Kapitel klärt, wie eine Kamera aus Licht Pixelwerte macht, wie ein 3D-Punkt auf einen Pixel abgebildet wird und wie Farbe und Tiefe dargestellt werden.</p>
+
+<h2 id="nutshell">MVSR in a Nutshell <span class="folie">F2–F8</span></h2>
+<p>Ein Objekt liegt auf einer Oberfläche und soll gegriffen werden. Dafür muss Software ausgelegt und das Objekt manipuliert werden. <span class="folie">F2</span></p>
+<div class="box merk">
+  <div class="box-title">Beteiligte Teilgebiete <span class="anzahl">3</span></div>
+  <ol>
+    <li>Lokalisierung eines Roboters (PRO / PRO-Lab)</li>
+    <li>Inverse Kinematik von Manipulatoren (Roboterkinematik)</li>
+    <li>Computer Vision (Inhalt dieser LV)</li>
+  </ol>
+  <p>Die Abbildung auf F2 zeigt ViT-VS, eine generalisierende Visual-Servoing-Pipeline. Ein Roboter greift dort Objekte einer Kategorie (Schuh, Tasse, Spielzeugauto). Das Thema kommt in Kapitel 7 wieder vor.</p>
+</div>
+<div class="box merk">
+  <div class="box-title">Was müssen wir machen? Informationen aus dem Bild extrahieren <span class="anzahl">4</span> <span class="folie">F3</span></div>
+  <ol>
+    <li>Form</li>
+    <li>Farbe</li>
+    <li>Merkmale</li>
+    <li>Oberflächen</li>
+  </ol>
+  <p>Die Abbildung zeigt Kanten, die mit dem Canny-Algorithmus gefunden wurden.</p>
+</div>
+
+<h3 id="schritt1">Schritt 1 · Der Roboter sieht Daten <span class="folie">F4</span></h3>
+<p>Sensordaten verstehen und in einer geeigneten Form darstellen.</p>
+<div class="box merk">
+  <div class="box-title">Ein Sensor erkennt noch keine Objekte <span class="anzahl">4</span></div>
+  <ol>
+    <li>Eine Kamera liefert Pixelwerte.</li>
+    <li>Ein Tiefensensor liefert Tiefenwerte.</li>
+    <li>Messwerte enthalten Rauschen und Fehler.</li>
+    <li>Die Darstellung hängt vom Sensor und Farbraum ab.</li>
+  </ol>
+  <p>Der Roboter erhält zunächst nur numerische Daten: $I_{\text{RGB}}[y, x] = \begin{bmatrix} R & G & B\end{bmatrix}$</p>
+</div>
+<div class="box merk">
+  <div class="box-title">In der LV lernen wir <span class="anzahl">5</span></div>
+  <ol>
+    <li>Kameramodelle</li>
+    <li>intrinsische und extrinsische Parameter</li>
+    <li>RGB- und HSV-Darstellung</li>
+    <li>Tiefenbilder und Tiefensensoren</li>
+    <li>Eigenschaften digitaler Bilder</li>
+  </ol>
+</div>
+
+<h3 id="schritt2">Schritt 2 · Daten verarbeiten <span class="folie">F5</span></h3>
+<p>Sensordaten so verarbeiten, dass relevante Bildinhalte sichtbar und weiterverwendbar werden.</p>
+<div class="box merk">
+  <div class="box-title">Rohdaten sind selten direkt nutzbar <span class="anzahl">4</span></div>
+  <ol>
+    <li>Bilder können verrauscht sein.</li>
+    <li>Beleuchtung und Kontrast verändern die Messwerte.</li>
+    <li>Objekte müssen vom Hintergrund getrennt werden.</li>
+    <li>Relevante Strukturen müssen hervorgehoben werden.</li>
+  </ol>
+  <p>Die Verarbeitung wird durch gezielte Transformationen vorgegeben. Ablauf: <strong>Rohdaten → Verarbeitung → strukturierte Daten</strong></p>
+</div>
+
+<h3 id="schritt3">Schritt 3 · Merkmale gewinnen <span class="folie">F6</span></h3>
+<p>Komplexe Sensordaten werden auf kompakte und informative Merkmale reduziert.</p>
+<div class="box merk">
+  <div class="box-title">Welche Informationen beschreiben das Objekt? <span class="anzahl">5</span></div>
+  <ol>
+    <li>Kanten beschreiben starke Übergänge.</li>
+    <li>Ecken markieren charakteristische Punkte.</li>
+    <li>Konturen beschreiben Objektgrenzen.</li>
+    <li>Regionen fassen ähnliche Pixel zusammen.</li>
+    <li>Deskriptoren beschreiben lokale Bildbereiche.</li>
+  </ol>
+  <p>Diese Informationen heißen <strong>Merkmale</strong>. Ablauf: verarbeitetes Bild → Merkmalsextraktion → Kanten, Ecken, Konturen → Merkmalsvektor $\mathbf x = \begin{bmatrix} x_1 & x_2 & \dots & x_n\end{bmatrix}$</p>
+</div>
+
+<h3 id="merkmale-nutzen">Merkmale nutzen <span class="folie">F7</span></h3>
+<div class="box merk">
+  <div class="box-title">Merkmale müssen weiterverarbeitet werden <span class="anzahl">5</span></div>
+  <ol>
+    <li>Merkmale beschreiben</li>
+    <li>Merkmale vergleichen</li>
+    <li>Übereinstimmungen finden</li>
+    <li>Merkmale gruppieren</li>
+    <li>Entscheidungen aus Merkmalen ableiten</li>
+  </ol>
+</div>
+<div class="box merk">
+  <div class="box-title">Mögliche Ergebnisse <span class="anzahl">4</span></div>
+  <ol>
+    <li>Objekt erkannt</li>
+    <li>Objekt wiedergefunden</li>
+    <li>Position bestimmt</li>
+    <li>Bewegung geschätzt</li>
+  </ol>
+</div>
+<table>
+  <thead><tr><th>Ansatz</th><th>Wer entwirft Merkmale?</th><th>Wer trifft die Entscheidung?</th></tr></thead>
+  <tbody>
+    <tr><td>Klassische Verfahren</td><td colspan="2">Merkmale und Verarbeitungsschritte werden von uns entworfen.</td></tr>
+    <tr><td>Machine Learning</td><td>vorgegeben</td><td>Ein Modell lernt Entscheidungen aus vorgegebenen Merkmalen.</td></tr>
+    <tr><td>Deep Learning</td><td colspan="2">Das Modell lernt Merkmale und Verarbeitungsschritte direkt aus Daten.</td></tr>
+  </tbody>
+</table>
+<p>Inhalte dieser Einheit <span class="folie">F8</span>: Kamerahardware mit intrinsischen und extrinsischen Parametern und Kameramodell. Darstellung von Bildern als RGB, HSV und Tiefe.</p>
+
+<h2 id="hardware">Kamerahardware <span class="folie">F9–F11</span></h2>
+
+<h3 id="lochkamera">Das Lochkameramodell <span class="folie">F9</span></h3>
+<div class="box def">
+  <div class="box-title">Definition</div>
+  <p>Das <strong>Lochkameramodell</strong> ist die einfachste Beschreibung einer Kamera.</p>
+  <ul>
+    <li>Licht von einer Szene passiert eine kleine Öffnung (Blende).</li>
+    <li>Es wird auf einen Bildsensor (CCD/CMOS) projiziert.</li>
+    <li>Es entsteht ein umgekehrtes, verkleinertes Bild.</li>
+  </ul>
+</div>
+<div class="box merk">
+  <div class="box-title">Problem und Lösung</div>
+  <p><strong>Problem:</strong> wenig Licht → lange Belichtungszeit → Bewegungsunschärfe</p>
+  <p><strong>Lösung:</strong> Linse statt Loch → mehr Licht, aber Verzerrung</p>
+</div>
+
+<h3 id="photonen">Von Photonen zu Pixelwerten <span class="folie">F10</span></h3>
+<div class="box merk">
+  <div class="box-title">Der Sensor (CCD/CMOS) <span class="anzahl">3</span></div>
+  <ol>
+    <li>Jedes Pixel ist eine Photodiode.</li>
+    <li>Photonen → Elektronen (photoelektrischer Effekt)</li>
+    <li>Die Ladung wird gesammelt und gemessen.</li>
+  </ol>
+</div>
+<div class="box merk">
+  <div class="box-title">Was kann schiefgehen? <span class="anzahl">3</span></div>
+  <ol>
+    <li>Dunkelstrom (thermische Elektronen) → Rauschen</li>
+    <li>Quantisierung (A/D-Wandler, 8–16 Bit) → Diskretisierung</li>
+    <li>Ungleichmäßige Beleuchtung → Schatten, Überbelichtung</li>
+  </ol>
+</div>
+<p>Die Abbildung auf F10 zeigt einen CCD-Farbfilter. Vor jedem Sensor-Pixel sitzt ein Filter für R, G oder B. Das Muster dazu folgt im Abschnitt Bayer-Pattern.</p>
+
+<h3 id="matrix">Das Bild als Matrix <span class="folie">F11</span></h3>
+<div class="box formel">
+  <div class="box-title">Formel · Farbbild als 3D-Array</div>
+  $$I \in \mathbb R^{H \times W \times C}$$
+  <ul class="symbole">
+    <li>$H$ Höhe in Pixel (z. B. 480)</li>
+    <li>$W$ Breite in Pixel (z. B. 640)</li>
+    <li>$C$ Kanäle (RGB: 3, Grau: 1)</li>
+  </ul>
+</div>
+<table>
+  <thead><tr><th>Grauwertbild</th><th>RGB-Bild</th><th>Binärbild</th></tr></thead>
+  <tbody>
+    <tr><td>$I[y, x] \in [0, 255]$</td><td>$I[y, x] = [R, G, B]$</td><td>$I[y, x] \in \{0, 1\}$</td></tr>
+    <tr><td>Ein Wert pro Pixel: Helligkeit</td><td>Drei Werte pro Pixel: Farbanteile</td><td>Maske: Pixel gehört zum Objekt oder nicht</td></tr>
+  </tbody>
+</table>
+<div class="box merk">
+  <div class="box-title">Wichtig · Indizierung</div>
+  <p>$I[0, 0]$ ist typischerweise oben links. $y$ ist die Zeile (Höhe), $x$ die Spalte (Breite). Zuerst kommt also die Zeile.</p>
+</div>
+<div class="box rechnen">
+  <div class="box-title">So rechnet man · Speicherbedarf eines Bildes (eigenes Beispiel)</div>
+  <p>Gegeben: RGB-Bild mit $W = 640$, $H = 480$, $C = 3$ Kanälen und 8 Bit pro Kanal.</p>
+  <ol>
+    <li>Anzahl der Werte: $H \cdot W \cdot C = 480 \cdot 640 \cdot 3 = 921\,600$</li>
+    <li>8 Bit sind 1 Byte. Also $921\,600$ Byte $= 900$ KiB $\approx 0{,}92$ MB unkomprimiert.</li>
+    <li>Graubild ($C = 1$): $307\,200$ Byte. Tiefenbild mit 16 Bit: $480 \cdot 640 \cdot 2 = 614\,400$ Byte.</li>
+    <li>Wertebereich: 8 Bit ergeben $2^8 = 256$ Stufen pro Kanal, also $256^3 = 16\,777\,216$ Farben. 16 Bit ergeben $2^{16} = 65\,536$ Stufen.</li>
+  </ol>
+</div>
+
+<h2 id="kameramodell">Kameramodell <span class="folie">F12–F15</span></h2>
+
+<h3 id="parameter">Intrinsische und extrinsische Parameter <span class="folie">F12</span></h3>
+<p>Ein 3D-Punkt $P_w$ in Weltkoordinaten wird auf einen 2D-Pixel $p$ projiziert:</p>
+<div class="box formel">
+  <div class="box-title">Formel · Projektion laut Folie</div>
+  $$p = K \cdot [R \mid t] \cdot P_w \qquad K = \begin{bmatrix} f_x & s & c_x \\ 0 & f_y & c_y \\ 0 & 0 & 1 \end{bmatrix}$$
+  <ul class="symbole">
+    <li>$R \in SO(3)$ Rotation der Kamera, $t \in \mathbb R^3$ Translation der Kamera</li>
+    <li>$[R \mid t]$ extrinsische Parameter: Wo steht die Kamera im Raum? 6 Freiheitsgrade (3 Rotation, 3 Translation)</li>
+    <li>$f_x, f_y$ Brennweite in Pixel</li>
+    <li>$c_x, c_y$ Hauptpunkt (Bildmitte), in Pixel</li>
+    <li>$s$ Scherung (meist 0)</li>
+  </ul>
+</div>
+<div class="box merk">
+  <div class="box-title">Wichtig für uns</div>
+  <p>Die intrinsische Matrix $K$ ist <strong>fest für eine Kamera</strong>. Sie wandelt Kamerakoordinaten $(X_c, Y_c, Z_c)$ in Pixelkoordinaten $(u, v)$ um. Die extrinsischen Parameter ändern sich, wenn die Kamera bewegt wird.</p>
+</div>
+<p><span class="folie">F13</span> Die linke Abbildung zeigt das Kamerakoordinatensystem C, die Bildebene mit Bildkoordinatensystem S und eine AR-Marke mit Markenkoordinatensystem M. $K$ bildet von C auf die Bildebene ab. $T_{cm}$ ist die Transformation zwischen Kamera und Marke. Der Punkt $(c_x, c_y)$ ist der Hauptpunkt in der Bildebene. Die rechte Abbildung zeigt die Brennweite als Abstand zwischen Brennpunkt (Kameraursprung) und Bildebene. Die optische Achse durchstößt die Bildebene im Hauptpunkt $(c_x, c_y)$. Der Ursprung der Pixelkoordinaten liegt oben links in der Bildebene. Ein Lichtstrahl vom Punkt $P = (X, Y, Z)$ trifft die Bildebene im Pixel $(u, v)$.</p>
+<p><span class="folie">F14</span> Die Abbildung zeigt Kamera- und Weltkoordinaten. Im Weltursprung $(0, 0, 0)$ mit den Achsen $x, y, z$ beginnt der Vektor zur Kameraposition (Auge). Die Blickrichtung der Kamera läuft entlang der optischen Achse. Die Abbildungsebene hat die Achsen V und W und die Breite ScreenWidth. Ein Sehstrahl vom Auge zu einem Objekt (Dreieck) schneidet die Abbildungsebene im Bildpunkt.</p>
+
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · homogene Koordinaten und Skalierung</div>
+  <p>Die Gleichung auf F12 gilt nur in homogenen Koordinaten und bis auf einen Skalierungsfaktor. Ausgeschrieben lautet sie</p>
+  $$\lambda \begin{pmatrix} u \\ v \\ 1 \end{pmatrix} = K\,[R \mid t] \begin{pmatrix} X_w \\ Y_w \\ Z_w \\ 1 \end{pmatrix}, \qquad \lambda = Z_c$$
+  <p>Zuerst bringt $[R \mid t]$ den Punkt ins Kamerasystem: $P_c = R\,P_w + t$. Danach teilt man durch die Tiefe $Z_c$. Mit $s = 0$ folgt die Projektionsgleichung aus dem Eigenstudium:</p>
+  $$u = f_x \frac{X_c}{Z_c} + c_x, \qquad v = f_y \frac{Y_c}{Z_c} + c_y$$
+  <p>Konvention im Eigenstudium: $X$ nach rechts, $Y$ nach unten, $Z$ nach vorne.</p>
+</div>
+<div class="box hinweis">
+  <div class="box-title">Achtung · Darstellung auf der Folie</div>
+  <ul>
+    <li><strong>Folie:</strong> $p = K \cdot [R \mid t] \cdot P_w$ als Gleichheit. <strong>Literatur:</strong> Gleichheit nur bis auf den Faktor $\lambda = Z_c$ in homogenen Koordinaten, also $\lambda\,\tilde p = K[R \mid t]\tilde P_w$.</li>
+    <li><strong>Folie:</strong> $c_x, c_y$ heißt »Hauptpunkt (Bildmitte)«. <strong>Literatur:</strong> Der Hauptpunkt liegt nur ungefähr in der Bildmitte. Er wird bei der Kalibrierung bestimmt.</li>
+  </ul>
+  <p>In der Prüfung die Folienform hinschreiben und bei Bedarf den Skalierungsfaktor ergänzen.</p>
+</div>
+
+<div data-viz="k1-lochkamera" data-title="Projektion eines 3D-Punktes auf den Pixel (u, v)">Links die Seitenansicht. Der Strahl vom Punkt P geht durch das Loch und trifft die reale Bildebene dahinter. Dort steht das Bild auf dem Kopf. Die virtuelle Bildebene im Abstand $f$ davor liefert dasselbe Bild aufrecht. Rechts landet der Punkt im 640 × 480-Bild. Den Punkt kann man ziehen. Ein größeres $f$ vergrößert das Bild und verkleinert das Sichtfeld. $c_x, c_y$ verschieben nur das Bild.</div>
+
+<div class="box rechnen">
+  <div class="box-title">So rechnet man · Punkt auf Pixel projizieren (eigenes Beispiel)</div>
+  <p>Gegeben: $f_x = f_y = 500$ px, $c_x = 320$ px, $c_y = 240$ px, $s = 0$. Die Kamera steht mit $R = I$ und $t = (0,\ 0,\ 1)^T$ m. Weltpunkt $P_w = (0{,}2\ \ {-0{,}1}\ \ 1{,}0)^T$ m.</p>
+  <ol>
+    <li>Ins Kamerasystem: $P_c = R\,P_w + t = (0{,}2\ \ {-0{,}1}\ \ 2{,}0)^T$ m.</li>
+    <li>Mit $K$ multiplizieren:
+      $$K\,P_c = \begin{pmatrix} 500 \cdot 0{,}2 + 320 \cdot 2 \\ 500 \cdot (-0{,}1) + 240 \cdot 2 \\ 2 \end{pmatrix} = \begin{pmatrix} 740 \\ 430 \\ 2 \end{pmatrix}$$</li>
+    <li>Durch die dritte Komponente teilen ($\lambda = Z_c = 2$): $u = 370$ px, $v = 215$ px.</li>
+    <li>Kontrolle mit der Kurzform: $u = 500 \cdot 0{,}2/2 + 320 = 370$ und $v = 500 \cdot (-0{,}1)/2 + 240 = 215$.</li>
+  </ol>
+  <p>Der Punkt liegt rechts oberhalb der Bildmitte, weil $X > 0$ und $Y < 0$ (Y zeigt nach unten).</p>
+</div>
+
+<h3 id="verzerrung">Linsenverzerrung <span class="folie">F15</span></h3>
+<p>Linsen verursachen systematische Fehler.</p>
+<table>
+  <thead><tr><th>Radiale Verzerrung</th><th>Tangentiale Verzerrung</th></tr></thead>
+  <tbody>
+    <tr><td>Fischaugeneffekt (Barrel) oder Kissenform (Pincushion)</td><td>Linse nicht parallel zum Sensor</td></tr>
+    <tr><td>Abhängig vom Abstand zum Bildzentrum</td><td>Verursacht durch Montagefehler</td></tr>
+    <tr><td>Korrigiert durch ein Polynom in $r^2, r^4, r^6$</td><td></td></tr>
+  </tbody>
+</table>
+<p>Die Abbildung auf F15 zeigt ein Raster, das durch eine Linse mit Blende abgebildet wird. Je nach Lage der Blende entsteht ein kissenförmig oder tonnenförmig verzerrtes Raster. Bei symmetrischer Anordnung bleibt das Raster unverzerrt.</p>
+<div class="box formel">
+  <div class="box-title">Formel · radiale Verzeichnung (Eigenstudium 1, OpenCV-Modell)</div>
+  $$x = \frac{X}{Z},\quad y = \frac{Y}{Z},\quad r^2 = x^2 + y^2$$
+  $$s = 1 + k_1 r^2 + k_2 r^4 + k_3 r^6$$
+  $$u = f_x\, x\, s + c_x, \qquad v = f_y\, y\, s + c_y$$
+  <ul class="symbole">
+    <li>$x, y$ normierte Bildkoordinaten, $r$ Abstand vom Verzeichnungszentrum $(c_x, c_y)$ in normierten Koordinaten</li>
+    <li>$k_1, k_2, k_3$ radiale Koeffizienten, dimensionslos</li>
+    <li>$s$ radialer Faktor. $s < 1$ zieht Punkte nach innen, $s > 1$ drückt sie nach außen.</li>
+    <li>$k_1 < 0$: tonnenförmig (Barrel). $k_1 > 0$: kissenförmig (Pincushion), jeweils bei $k_2 = k_3 = 0$.</li>
+  </ul>
+  <p>Quelle der Formel ist die Visualisierung im Eigenstudium 1. Auf F15 stehen nur die Potenzen $r^2, r^4, r^6$.</p>
+</div>
+
+<div data-viz="k1-verzeichnung" data-title="Radiale Verzeichnung eines Rasters">Das graue Raster ist das ideale Bild, das blaue das verzeichnete. Rechts der Faktor $s$ über dem Radius. Bei tonnenförmiger Verzeichnung wölben sich gerade Linien nach außen und die Ecken wandern nach innen. Bei kissenförmiger ist es umgekehrt. Tangentiale Verzeichnung ist hier nicht enthalten.</div>
+
+<div class="box rechnen">
+  <div class="box-title">So rechnet man · Verzeichnungsfaktor (eigenes Beispiel)</div>
+  <p>Gegeben: $f_x = f_y = 500$ px, $c_x = 320$, $c_y = 240$, $k_1 = -0{,}2$, $k_2 = 0{,}05$, $k_3 = 0$. Ein Punkt hat die normierten Koordinaten $x = 0{,}4$, $y = 0{,}3$.</p>
+  <ol>
+    <li>$r^2 = 0{,}4^2 + 0{,}3^2 = 0{,}25$ und $r^4 = 0{,}0625$.</li>
+    <li>$s = 1 - 0{,}2 \cdot 0{,}25 + 0{,}05 \cdot 0{,}0625 = 1 - 0{,}05 + 0{,}003125 = 0{,}953125$</li>
+    <li>$u = 500 \cdot 0{,}4 \cdot 0{,}953125 + 320 = 510{,}6$ px und $v = 500 \cdot 0{,}3 \cdot 0{,}953125 + 240 = 383{,}0$ px.</li>
+    <li>Ohne Verzeichnung wäre $u = 520$, $v = 390$. Der Punkt rückt um rund 11,7 px zur Mitte. Das ist tonnenförmig.</li>
+  </ol>
+</div>
+
+<h2 id="farbraeume">Farbräume <span class="folie">F16–F22</span></h2>
+<div class="box merk">
+  <div class="box-title">Wichtige Begriffe für Farbräume <span class="anzahl">3</span> <span class="folie">F16</span></div>
+  <ol>
+    <li><strong>Gamut</strong> beschreibt den Bereich an darstellbaren Farben.</li>
+    <li><strong>Farbkanäle</strong> sind die Komponenten, die kombiniert werden, um eine Farbe darzustellen.</li>
+    <li><strong>Bit Depth</strong> beschreibt die Anzahl an Bits, die pro Farbkanal verwendet werden.</li>
+  </ol>
+  <p>Die Abbildung zeigt den Gamut unterschiedlicher RGB-Räume im Farbdiagramm.</p>
+</div>
+
+<h3 id="rgb">RGB <span class="folie">F17</span></h3>
+<p>RGB ist einer der bekanntesten und am meisten verwendeten Farbräume. Farben werden durch die Mischung von drei Primärfarben dargestellt: Rot, Grün und Blau.</p>
+
+<h3 id="bayer">RGB auf der Hardware · das Bayer-Pattern <span class="folie">F18–F19</span></h3>
+<p>Ein Sensorpixel misst nur Helligkeit. Um Farbe zu bekommen, braucht es Filter vor dem Sensor, die nur gewisse Wellenlängen durchlassen. Der <strong>Bayer-Filter</strong> ist der am weitesten verbreitete Farbfilter und hat ein schachbrettartiges Muster.</p>
+<div class="box merk">
+  <div class="box-title">Aufteilung im Bayer-Pattern <span class="anzahl">3</span></div>
+  <ol>
+    <li>Grün 50 %</li>
+    <li>Rot 25 %</li>
+    <li>Blau 25 %</li>
+  </ol>
+</div>
+<div class="box merk">
+  <div class="box-title">Warum mehr Grün? Menschliche Wahrnehmung <span class="anzahl">3</span> <span class="folie">F19</span></div>
+  <ol>
+    <li>Das menschliche Auge hat mehr Grün-Rezeptoren.</li>
+    <li>Wir nehmen Helligkeit primär über Grün wahr.</li>
+    <li>Mehr Grün ergibt eine höhere wahrgenommene Auflösung.</li>
+  </ol>
+  <p>Die Abbildung zeigt die Hellempfindlichkeitsfunktion $V(\lambda)$ des menschlichen Auges. Ihr Maximum liegt im Grünen.</p>
+</div>
+
+<h3 id="demosaicing">Demosaicing <span class="folie">F20</span></h3>
+<p>Jedes Pixel bekommt nur einen Farbwert. Die fehlenden Farben werden aus den Nachbarpixeln <strong>interpoliert</strong>.</p>
+<div class="box merk">
+  <div class="box-title">Konsequenzen des Demosaicing <span class="anzahl">4</span></div>
+  <ol>
+    <li>Farbwerte sind berechnet, nicht gemessen.</li>
+    <li>Rauschen wird über Nachbarn verteilt.</li>
+    <li>Artefakte an Kanten sind möglich.</li>
+    <li>Die Rauschcharakteristik ist pro Kanal unterschiedlich.</li>
+  </ol>
+</div>
+
+<div data-viz="k1-bayer" data-title="Bayer-Mosaik und bilineares Demosaicing">Links die Szene, in der Mitte die Rohdaten. Jedes Sensorpixel kennt nur einen Kanal. Rechts das Ergebnis, wenn die fehlenden Kanäle aus den gleichfarbigen Nachbarn im 3×3-Fenster gemittelt werden. In flachen Bereichen stimmt das Ergebnis. An Kanten und an der dünnen weißen Linie entstehen Farbsäume. Die Mittelung über Nachbarn ist eine eigene, einfache Wahl. Kameras nutzen bessere Verfahren.</div>
+
+<div class="box rechnen">
+  <div class="box-title">So rechnet man · Pixel pro Kanal im Bayer-Sensor (eigenes Beispiel)</div>
+  <p>Gegeben: Sensor mit $640 \times 480 = 307\,200$ Pixeln.</p>
+  <ol>
+    <li>Grün: $50\,\% \cdot 307\,200 = 153\,600$ Pixel</li>
+    <li>Rot und Blau: je $25\,\% \cdot 307\,200 = 76\,800$ Pixel</li>
+    <li>Ein fertiges RGB-Bild braucht $3 \cdot 307\,200 = 921\,600$ Werte. Gemessen sind $307\,200$. Also sind $614\,400$ Werte, zwei Drittel, interpoliert.</li>
+  </ol>
+</div>
+
+<h3 id="hsv">HSV-Farbraum <span class="folie">F21–F22</span></h3>
+<div class="box def">
+  <div class="box-title">Definition</div>
+  <p><strong>HSV</strong> ist ein alternativer Farbraum. Er teilt Farbe in drei intuitive Komponenten.</p>
+  <ul>
+    <li><strong>H</strong> Farbton (Hue): Welche Farbe?</li>
+    <li><strong>S</strong> Sättigung (Saturation): Wie bunt?</li>
+    <li><strong>V</strong> Helligkeit (Value): Wie hell?</li>
+  </ul>
+  <p>HSV wurde für intuitive Farbauswahl in Grafikprogrammen entwickelt. Er ist nicht hardwarenah, sondern menschlich lesbar.</p>
+</div>
+<div class="box merk">
+  <div class="box-title">Der HSV-Farbkegel <span class="anzahl">3</span> <span class="folie">F22</span></div>
+  <ol>
+    <li>Achse: Value (Helligkeit)</li>
+    <li>Winkel: Hue (Farbton)</li>
+    <li>Radius: Saturation (Sättigung)</li>
+  </ol>
+  <p>Intuition laut Folie: oben Weiß ($V = 1$), unten Schwarz ($V = 0$, egal welcher $H$), Mitte: Farben voller Sättigung.</p>
+</div>
+<div class="box hinweis">
+  <div class="box-title">Achtung · »Mitte: Farben voller Sättigung«</div>
+  <p><strong>Folie:</strong> Oben Weiß, Mitte Farben voller Sättigung. <strong>Im Kegelmodell</strong> liegen auf der Achse die Grautöne mit $S = 0$. Weiß ist nur der Mittelpunkt der Deckfläche ($V = 1$, $S = 0$). Farben voller Sättigung liegen am Rand der Deckfläche bei $S = 1$. »Mitte« ist also höchstens als mittlere Höhe des Kegelmantels zu lesen. In der Prüfung die Zuordnung Achse/Winkel/Radius nennen. Die stimmt eindeutig.</p>
+</div>
+
+<div data-viz="k1-hsv" data-title="HSV-Kegel und RGB-Werte">Links die Farbe mit ihren RGB-Werten. In der Mitte ein Schnitt durch den Kegel bei Farbton $H$ (rechts) und $H + 180°$ (links). Rechts die Deckfläche bei der aktuellen Helligkeit. Mit $S = 0$ wird jede Farbe zu Grau mit $R = G = B$. Mit $V = 0$ wird jede Farbe schwarz. Ein Klick in die Scheibe setzt $H$ und $S$.</div>
+
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · Umrechnung RGB nach HSV</div>
+  <p>Mit $R, G, B \in [0, 1]$, $M = \max(R, G, B)$, $m = \min(R, G, B)$ und $\Delta = M - m$ gilt</p>
+  $$V = M, \qquad S = \begin{cases} \Delta / M & M > 0 \\ 0 & \text{sonst}\end{cases}$$
+  $$H = \begin{cases} 60° \cdot \frac{G - B}{\Delta} \bmod 360° & M = R \\ 60° \cdot \left(\frac{B - R}{\Delta} + 2\right) & M = G \\ 60° \cdot \left(\frac{R - G}{\Delta} + 4\right) & M = B \end{cases}$$
+  <p>OpenCV speichert 8-Bit-HSV als $H/2 \in [0, 179]$, $S \cdot 255$ und $V \cdot 255$. Ein Rechenbeispiel steht in Kapitel 2 beim Blau-Beispiel.</p>
+</div>
+
+<h2 id="tiefe">Tiefe <span class="folie">F23–F26</span></h2>
+<h3 id="tiefe-dim">Tiefe als zusätzliche Dimension <span class="folie">F23</span></h3>
+<p>Ein Bild hat 2D-Koordinaten $(u, v)$. Die Tiefe $Z$ ergänzt die dritte Dimension. $Z$ ist die Distanz vom Sensor zur Szene. Pro Pixel hat man dann $(u, v, Z)$. Als Einheit dienen Millimeter, Zentimeter oder Meter. Die Tiefe kann relativ (normalisiert) oder absolut sein. Die Abbildung zeigt eine Beispielszene als RGB-Bild und daneben als Tiefenbild.</p>
+
+<h3 id="stereo">Stereo-Kamera <span class="folie">F24</span></h3>
+<div class="box merk">
+  <div class="box-title">Funktionsprinzip <span class="anzahl">4</span></div>
+  <ol>
+    <li>Zwei Kameras mit bekanntem Abstand $B$</li>
+    <li>Beide Kameras beobachten dieselbe Szene.</li>
+    <li>Ein Objektpunkt erscheint an unterschiedlichen horizontalen Bildpositionen.</li>
+    <li>Die Verschiebung zwischen beiden Positionen heißt Disparität $d$.</li>
+  </ol>
+</div>
+<div class="box formel">
+  <div class="box-title">Formel · Tiefe aus Disparität</div>
+  $$d = x_l - x_r, \qquad \boxed{Z = \frac{f \cdot B}{d}}$$
+  <ul class="symbole">
+    <li>$x_l, x_r$ horizontale Bildposition des Punktes im linken und rechten Bild, in Pixel</li>
+    <li>$d$ Disparität in Pixel</li>
+    <li>$f$ Brennweite in Pixel, $B$ Kameraabstand (Basis) in m</li>
+    <li>$Z$ Tiefe, in der Einheit von $B$</li>
+  </ul>
+  <p>Großes $d$ → Objekt nahe. Kleines $d$ → Objekt weit entfernt.</p>
+</div>
+<div class="box eigen">
+  <div class="box-title">Eigene Ergänzung · Herleitung und Tiefenauflösung</div>
+  <p>Bei parallelen Kameras gilt nach dem Lochkameramodell $x_l = f X/Z$ und $x_r = f(X - B)/Z$. Die Differenz ist $d = fB/Z$. Umgestellt folgt $Z = fB/d$.</p>
+  <p>Weil $Z \sim 1/d$ ist, wird die Messung mit der Entfernung ungenauer. Ein Disparitätsfehler $\Delta d$ ergibt ungefähr $\Delta Z \approx \frac{Z^2}{fB}\,\Delta d$.</p>
+</div>
+
+<div data-viz="k1-stereo" data-title="Stereo-Tiefe aus der Disparität">Links zwei Kameras von oben. Das Objekt lässt sich ziehen. Die Strahlen treffen die Bildebenen an verschiedenen Stellen. Rechts die Hyperbel $Z = fB/d$. Die Seitenrichtung ist gestreckt gezeichnet, damit die Basis sichtbar bleibt. Die Schnittpunkte bleiben dadurch richtig. Mit gerundetem $d$ sieht man, wie grob die Tiefe in der Ferne wird.</div>
+
+<div class="box rechnen">
+  <div class="box-title">So rechnet man · Tiefe aus Stereo (eigenes Beispiel)</div>
+  <p>Gegeben: $f = 700$ px, $B = 0{,}12$ m. Ein Punkt erscheint links bei $x_l = 420$ px und rechts bei $x_r = 378$ px.</p>
+  <ol>
+    <li>Disparität: $d = x_l - x_r = 420 - 378 = 42$ px</li>
+    <li>Tiefe: $Z = \dfrac{f \cdot B}{d} = \dfrac{700 \cdot 0{,}12}{42} = \dfrac{84}{42} = 2{,}0$ m</li>
+    <li>Doppelte Disparität $d = 84$ px ergibt halbe Tiefe $Z = 1{,}0$ m.</li>
+    <li>Eigene Ergänzung: 1 px Fehler bei $Z = 2$ m ergibt $\Delta Z \approx 2^2/84 \approx 0{,}048$ m.</li>
+  </ol>
+</div>
+
+<h3 id="aktiv">Aktive Messverfahren <span class="folie">F25</span></h3>
+<table>
+  <thead><tr><th></th><th>Strukturiertes Licht</th><th>Time-of-Flight (ToF)</th></tr></thead>
+  <tbody>
+    <tr><td>Prinzip</td><td>Ein Projektor wirft ein bekanntes Muster auf die Szene. Die Kamera erfasst die Verformung des Musters. Die Tiefe wird mittels Triangulation bestimmt.</td><td>Der Sensor sendet moduliertes oder gepulstes Licht aus. Reflektiertes Licht wird vom Sensor empfangen. Die Entfernung folgt aus Laufzeit oder Phasenverschiebung.</td></tr>
+    <tr><td>Typische Eigenschaften</td><td>gute Genauigkeit im Nahbereich<br>abhängig von Oberflächen und Umgebungslicht<br>häufig für Innenräume eingesetzt</td><td>direkte Tiefenmessung pro Pixel<br>funktioniert auch bei strukturarmen Flächen<br>störanfällig gegenüber Fremdlicht und Reflexionen</td></tr>
+  </tbody>
+</table>
+
+<h3 id="tiefenkarte">Tiefenkarte <span class="folie">F26</span></h3>
+<div class="box merk">
+  <div class="box-title">Darstellung <span class="anzahl">3</span></div>
+  <ol>
+    <li>Grauwert oder Farbe</li>
+    <li>nahe = hell/gelb, fern = dunkel/blau</li>
+    <li>16 Bit für hohe Auflösung</li>
+  </ol>
+</div>
+<div class="box merk">
+  <div class="box-title">Eigenschaften <span class="anzahl">4</span></div>
+  <ol>
+    <li>keine Farbinformation</li>
+    <li>unabhängig von Beleuchtung</li>
+    <li>rauscharm im Nahbereich</li>
+    <li>Löcher an Kanten und Reflexionen</li>
+  </ol>
+  <p>Die Abbildung zeigt das Tiefenbild einer Szene mit Farbskala in Metern. Gelb steht für 0,5 m (nah, kleine Tiefe), Dunkelviolett für rund 5 m (fern, große Tiefe).</p>
+</div>
+<div class="box hinweis">
+  <div class="box-title">Achtung · »unabhängig von Beleuchtung«</div>
+  <p><strong>F26</strong> nennt die Tiefenkarte unabhängig von Beleuchtung. <strong>F25</strong> nennt strukturiertes Licht abhängig von Umgebungslicht und ToF störanfällig gegenüber Fremdlicht. Gemeint ist auf F26, dass der Tiefenwert nicht von Farbe und Helligkeit der Szene abhängt wie ein Grauwert. Aktive Sensoren können durch starkes Fremdlicht trotzdem gestört werden. In der Prüfung beide Folienaussagen in ihrem Zusammenhang wiedergeben.</p>
+</div>
+
+<h2 id="kurzfragen">Kurzfragen zum Kapitel</h2>
+<div class="kurzfrage">
+  <div class="q">Welche Parameter enthält $K$, welche $[R \mid t]$, und welche davon ändern sich, wenn der Roboter die Kamera bewegt?</div>
+  <div class="reveal">$K$ enthält $f_x, f_y$ (Brennweite in Pixel), $c_x, c_y$ (Hauptpunkt) und $s$ (Scherung). $[R \mid t]$ enthält Rotation und Translation der Kamera mit 6 Freiheitsgraden. Beim Bewegen ändern sich nur $R$ und $t$. $K$ ist fest für eine Kamera.</div>
+</div>
+<div class="kurzfrage">
+  <div class="q">Ein Stereosystem hat $f = 600$ px und $B = 0{,}1$ m. Die Disparität beträgt 30 px. Wie weit ist der Punkt entfernt?</div>
+  <div class="reveal">$Z = fB/d = 600 \cdot 0{,}1 / 30 = 2$ m.</div>
+</div>
+<div class="kurzfrage">
+  <div class="q">Warum enthält ein Bayer-Filter doppelt so viele grüne wie rote Pixel?</div>
+  <div class="reveal">Das Auge hat mehr Grün-Rezeptoren und nimmt Helligkeit primär über Grün wahr. Mehr Grün ergibt eine höhere wahrgenommene Auflösung.</div>
+</div>
+<div class="kurzfrage">
+  <div class="q">Worin unterscheiden sich radiale und tangentiale Verzerrung?</div>
+  <div class="reveal">Radiale Verzerrung (Barrel oder Pincushion) hängt vom Abstand zum Bildzentrum ab und wird mit einem Polynom in $r^2, r^4, r^6$ korrigiert. Tangentiale Verzerrung entsteht, wenn die Linse nicht parallel zum Sensor sitzt, also durch Montagefehler.</div>
+</div>
+<div class="kurzfrage">
+  <div class="q">Was beschreiben Achse, Winkel und Radius im HSV-Kegel?</div>
+  <div class="reveal">Achse = Value (Helligkeit), Winkel = Hue (Farbton), Radius = Saturation (Sättigung).</div>
+</div>
+<p><a class="btn" href="../fragen.html#k1">Alle Fragen zu Kapitel 1 üben →</a></p>
+
+<div class="footer">Zusammenfassung von Foliensatz 1 »Einführung« (Neuberger, Pammer, Schwaiger, Seyser) und der Visualisierung Kameraparameter aus Eigenstudium 1. Folienangaben beziehen sich auf die Nummer in der Fußzeile. Eigene Ergänzungen sind violett markiert.</div>
+</main>
+</div>
+<script src="../vendor/katex/katex.min.js"></script>
+<script src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script src="../assets/core.js"></script>
+<script src="../assets/viz/k1.js"></script>
+</body>
+</html>
