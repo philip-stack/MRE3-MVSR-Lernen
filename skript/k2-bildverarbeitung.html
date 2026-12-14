@@ -122,7 +122,6 @@
     </tr>
   </tbody>
 </table>
-<p>Die Abbildung auf F9 fragt »Was eignet sich als Merkmal?« und steigert von jedem Pixel über Kanten und Deskriptoren bis zum Foundation Model.</p>
 <div class="box merk">
   <div class="box-title">Klassische Pipeline <span class="anzahl">3</span> <span class="folie">F10</span></div>
   <ol>
@@ -193,7 +192,7 @@
 </div>
 
 <h3 id="median">Entrauschen mit dem Medianfilter <span class="folie">F17</span></h3>
-<p>F17 zeigt ein Bild mit Salt-and-Pepper-Rauschen und das Ergebnis eines Medianfilters (5 × 5). Die einzelnen weißen und schwarzen Punkte verschwinden, Kanten bleiben scharf.</p>
+<p>Ein Medianfilter entfernt Salt-and-Pepper-Rauschen. Die Kanten bleiben dabei scharf.</p>
 <div class="box eigen">
   <div class="box-title">Eigene Ergänzung · Medianfilter</div>
   <p>Der Medianfilter ist <strong>kein</strong> Kernel mit Gewichten. Er sortiert alle Werte im Fenster und nimmt den mittleren. Ein einzelner Ausreißer landet am Rand der Sortierung und fällt heraus. Eine Mittelung würde ihn dagegen nur verschmieren.</p>
@@ -326,7 +325,7 @@ cv2.imwrite("filtered.png", result)</code></pre>
 <pre><code>lower = np.array([100, 100, 100])
 upper = np.array([180, 180, 180])
 mask = cv2.inRange(img, lower, upper)</code></pre>
-<p>Die Abbildung auf F32 zeigt das Ergebnis. Der graue TECHNIKUM-Balken wird jetzt gefunden. Die graue Schrift »University of Applied Sciences« liegt aber ebenfalls im Bereich und landet mit in der Maske. Der grüne FH-Balken, der blaue WIEN-Balken und der weiße Hintergrund fallen heraus. <span class="folie">F32–F33</span></p>
+<p class="folie-anker" hidden><span class="folie">F32–F33</span></p>
 <div class="box hinweis">
   <div class="box-title">Achtung · echte oder unechte Ungleichung</div>
   <p><strong>F31</strong> schreibt $R_{min} < R < R_{max}$. <strong>F32 und OpenCV</strong> prüfen $\text{lower} \le \text{pixel} \le \text{upper}$, die Grenzen gehören also dazu. Ein Pixel mit genau $R = 100$ wird von <code>inRange</code> ausgewählt.</p>
@@ -396,7 +395,7 @@ mask = cv2.inRange(img, lower, upper)</code></pre>
 
 <h3 id="beleuchtung">Problem Beleuchtung <span class="folie">F36–F38</span></h3>
 <p>Ändert man nur die Helligkeit des Bildes, bleiben Objekt und Farbe für uns erkennbar. Die RGB-Werte ändern sich jedoch. Gleicher Threshold ⇒ anderes Segmentierungsergebnis. <span class="folie">F36</span></p>
-<p>F37 zeigt die Maske und das Ergebnis des abgedunkelten Logos. Der TECHNIKUM-Balken ist in der Maske jetzt schwarz und wird nicht mehr gefunden. Stattdessen passen der abgedunkelte Hintergrund und die abgedunkelte weiße Schrift in den Bereich. <span class="folie">F37</span></p>
+<p class="folie-anker" hidden><span class="folie">F37</span></p>
 <div class="box merk">
   <div class="box-title">Das Problem mit RGB <span class="folie">F38</span></div>
   <p>Farbe und Helligkeit sind im RGB-Raum miteinander gekoppelt.</p>
@@ -415,7 +414,7 @@ mask = cv2.inRange(img, lower, upper)</code></pre>
   <thead><tr><th>RGB-Segmentierung</th><th>HSV-Segmentierung</th></tr></thead>
   <tbody><tr><td>direkte Grenzwerte auf R, G und B</td><td>Farbe, Sättigung und Helligkeit können getrennt betrachtet werden</td></tr></tbody>
 </table>
-<p>Auf F40 zeigt das RGB-Bild das Ergebnis von F37. Es liefert Hintergrund und Schrift statt des Balkens. Die HSV-Segmentierung findet den TECHNIKUM-Balken wieder, dazu die graue Schrift »University of Applied Sciences«. <span class="folie">F40</span></p>
+<p class="folie-anker" hidden><span class="folie">F40</span></p>
 
 <div class="box rechnen">
   <div class="box-title">So rechnet man · RGB nach HSV für das Blau von F38 (Formel als eigene Ergänzung, siehe Kapitel 1)</div>

@@ -231,7 +231,7 @@ $$\mathcal I_{\text{smoothed}} = K_{\text{gauss}} * \mathcal I$$
   <ul>
     <li>Links liegt eine grüne Kante, die Kante verläuft senkrecht.</li>
     <li>Die Gradientenrichtung ist horizontal.</li>
-    <li>Analysiert werden die Punkte A, B und C. A liegt auf der Kante. In der Abbildung liegt C links und B rechts davon, beide entlang des Gradienten.</li>
+    <li>Analysiert werden die Punkte A, B und C. A liegt auf der Kante. B und C liegen entlang des Gradienten daneben.</li>
     <li>Gradient bei B und C ist niedriger: Pixelwert 0.</li>
     <li>Pixelwert auf A: 255.</li>
   </ul>
@@ -248,7 +248,6 @@ $$\mathcal I_{\text{smoothed}} = K_{\text{gauss}} * \mathcal I$$
     <li>Schwellwert 1: minimaler Gradientenwert (<strong>minVal</strong>)</li>
     <li>Schwellwert 2: minimal zu erreichender Gradientenwert (<strong>maxVal</strong>)</li>
   </ol>
-  <p>Abbildung F15: Die obere Linie (A über maxVal, C dazwischen) ist eine Kante. Die untere Linie (B nur zwischen den Schwellen) ist keine Kante.</p>
 </div>
 <div class="box eigen">
   <div class="box-title">Eigene Ergänzung · vollständige Regel aus dem zitierten OpenCV-Tutorial</div>
@@ -289,7 +288,7 @@ $$\mathcal I_{\text{smoothed}} = K_{\text{gauss}} * \mathcal I$$
 
 <h3 id="hesse">Hessesche Normalform <span class="folie">F19–F20</span></h3>
 <p>Kreise und Linien müssen mathematisch beschrieben werden. Eine Linie ist durch $y = k\cdot x + d$ beschreibbar, mit $k$ Steigung und $d$ Abstand zur y-Achse. Liegt ein Punkt auf der Linie, hält die Bedingung. Genau diese Eigenschaft nutzt die Hough-Transformation.</p>
-<p>Die Abbildung auf F19 zeigt eine Linie mit ihrem Normalvektor $\vec n$. Der zugehörige Einheitsvektor ist $\vec n_0$ mit $|\vec n_0| = 1$. Der Abstand $d$ wird senkrecht vom Ursprung zur Linie gemessen.</p>
+<p>Eine Linie hat den Normalvektor $\vec n$. Der zugehörige Einheitsvektor ist $\vec n_0$ mit $|\vec n_0| = 1$. Der Abstand $d$ wird senkrecht vom Ursprung zur Linie gemessen.</p>
 <p>Alternative Beschreibung in Polarkoordinaten auf F20:</p>
 <div class="box formel">
   <div class="box-title">Formel · Linie in Polarkoordinaten</div>
@@ -415,7 +414,7 @@ $$\mathcal I_{\text{smoothed}} = K_{\text{gauss}} * \mathcal I$$
   </ol>
   <p>Nächster Schritt: Eckpunkte mit Harris und SIFT sowie Merkmale zur Objekterkennung. Für komplexe Objekte: statistische Analysen.</p>
 </div>
-<p><strong>Use Case F29:</strong> Die Oberseite einer blauen Box soll getrackt werden. Kanten und Konturen sind durch die Kamerabewegung nicht nutzbar. In der Abbildung ist das grüne Rechteck eine berechnete Bounding-Box. Eckpunkte am Objekt (grün) lassen sich dagegen verfolgen. Andere Eckpunkte in der Szene sind rot markiert.</p>
+<p><strong>Use Case F29:</strong> Die Oberseite einer blauen Box soll getrackt werden. Kanten und Konturen sind durch die Kamerabewegung nicht nutzbar. Eckpunkte am Objekt lassen sich dagegen verfolgen.</p>
 <div class="box eigen">
   <div class="box-title">Eigene Ergänzung · »nicht lokalisierbar«</div>
   <p>Verschiebt man ein Fenster entlang einer Kante, ändert sich der Bildinhalt nicht. Die Position entlang der Kante ist also unbestimmt. Bei einer Ecke ändert sich der Inhalt in jede Richtung. Ihre Position ist eindeutig. Genau das nutzt Harris in Kapitel 4.</p>

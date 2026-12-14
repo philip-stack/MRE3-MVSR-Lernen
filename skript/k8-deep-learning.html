@@ -94,7 +94,6 @@
   <li>Größere, »tiefe« Architekturen bringen mehr Parameter und mehr Lernkapazität.</li>
   <li>Die Probleme von ML verstärken sich durch die erhöhte Kapazität.</li>
 </ul>
-<p>Die Abbildung auf der Folie zeigt einen Polynomfit mit Grad 1 (Underfitting), Grad 2 (Fitting) und Grad 9 (Overfitting).</p>
 
 <div data-viz="k8-fit" data-title="Underfitting, Fitting, Overfitting">Ein Polynom wird mit kleinsten Quadraten an 14 verrauschte Trainingspunkte angepasst. Die orangen Kreise sind unabhängige Validierungspunkte. Mit steigendem Grad sinkt der Trainingsfehler immer weiter. Der Validierungsfehler sinkt zuerst und steigt dann stark an. Grad 12 hat 13 Parameter für 14 Punkte und lernt die Daten fast auswendig. Das Minimum des Validierungsfehlers zeigt den passenden Grad. So wird ein Hyperparameter mit dem Validierungsset gewählt.</div>
 
@@ -302,7 +301,7 @@
     <li>voll vernetztes MLP am Ende für die Voraussage</li>
   </ol>
 </div>
-<p><strong>Abbildung F19:</strong> Gängiger CNN-Aufbau am Beispiel VGG16. Der Eingang $224 \times 224 \times 3$ wird über Convolution + ReLU und Max Pooling schrittweise kleiner und tiefer: $224\times224\times64 \to 112\times112\times128 \to 56\times56\times256 \to 28\times28\times512 \to 14\times14\times512 \to 7\times7\times512$. Danach folgen Fully Connected + ReLU mit $1\times1\times4096$ und am Ende $1\times1\times1000$ mit Softmax.</p>
+<p>Gängiger CNN-Aufbau am Beispiel VGG16. Convolution + ReLU und Max Pooling machen das Bild schrittweise kleiner und tiefer. Am Ende stehen Fully-Connected-Schichten und Softmax.</p>
 
 <p><strong>Einschränkung pro Schicht</strong> <span class="folie">F20</span></p>
 <ul>
@@ -343,7 +342,6 @@
     <li>Multi-Head: mehrere Attention-Heads parallel</li>
   </ol>
 </div>
-<p><strong>Abbildung F21:</strong> Transformer-Architektur aus dem Originalpaper. Links der Encoder, rechts der Decoder. Eingaben und Outputs (nach rechts verschoben) werden eingebettet und mit Positional Encoding versehen. Ein Encoder-Block besteht aus Multi-Head Attention und Feed Forward, jeweils mit Add &amp; Norm. Der Decoder hat zusätzlich eine Masked Multi-Head Attention. Beide Blöcke werden $N$-mal wiederholt. Am Ende stehen Linear und Softmax für die Output-Wahrscheinlichkeiten.</p>
 <div class="box eigen">
   <div class="box-title">Eigene Ergänzung · Softmax</div>
   $$\operatorname{softmax}(\mathbf s)_j = \frac{e^{s_j}}{\sum_m e^{s_m}}$$
@@ -382,7 +380,7 @@
     <tr><td>Patch</td><td>lokale Beschreibung des jeweiligen Patches</td><td>Segmentierung</td></tr>
   </tbody>
 </table>
-<p><strong>Abbildung F23:</strong> Patches → Linear Projection of Flattened Patches → Patch + Position Embedding (mit Extra-Token CLS an Position 0) → Transformer Encoder → MLP Head → Klasse. Ein Encoder-Block besteht aus Norm, Multi-Head Attention, Norm und MLP, jeweils mit überbrückender Addition. Der Block wird $L$-mal wiederholt.</p>
+<p><strong>ViT-Ablauf:</strong> Patches → Linear Projection → Patch + Position Embedding mit CLS-Token → Transformer Encoder → MLP Head → Klasse.</p>
 <div class="box hinweis">
   <div class="box-title">Hinweis zur Folie</div>
   <p>F22 sagt, CLS und alle Patch-Token werden »nacheinander« durch den ViT verarbeitet. Gemeint ist die Reihenfolge in der Sequenz. Rechnerisch verarbeitet der Transformer alle Tokens gleichzeitig. Das ist genau die Parallelisierbarkeit von F21.</p>
@@ -416,7 +414,7 @@
   <div class="box-title">Hinweis zur Folie</div>
   <p>»Abstand zwischen Klassen« ist ungenau. CLIP hat keine Klassen. Kontrastives Training schiebt die Embeddings <strong>nicht zusammengehöriger Bild-Text-Paare</strong> im Batch auseinander. Die Abbildung auf F24 zeigt dazu die Matrix der Bild-Text-Ähnlichkeiten, deren Diagonale die richtigen Paare sind.</p>
 </div>
-<p><strong>Abbildung F24 (CLIP Training) in drei Schritten:</strong> (1) Kontrastives Vortraining mit Text-Encoder und Image-Encoder. (2) Aus Klassennamen wird ein Klassifikator gebaut, z. B. »A photo of a {object}«. (3) Zero-Shot-Vorhersage. Das Bild wird mit allen Klassentexten verglichen, der ähnlichste Text ist die Vorhersage.</p>
+<p><strong>CLIP in drei Schritten:</strong> (1) Kontrastives Vortraining mit Text-Encoder und Image-Encoder. (2) Aus Klassennamen wird ein Klassifikator gebaut, z. B. »A photo of a {object}«. (3) Zero-Shot-Vorhersage. Das Bild wird mit allen Klassentexten verglichen, der ähnlichste Text ist die Vorhersage.</p>
 
 <h2 id="vla">VLA-Roboterregelung <span class="folie">F26–F32</span></h2>
 
@@ -474,10 +472,10 @@
   <div class="box-title">Definition</div>
   <p>Ein <strong>VLA</strong> ist die Kombination aus einem Vision Language Model und einem neuronalen Regler (»Policy«). Es generiert die Stellgröße direkt aus der Textanweisung. Input sind Sensordaten, Bilder und Textanweisung. Output sind Stellgrößen.</p>
 </div>
-<p><strong>Abbildung F29 (SmolVLA):</strong></p>
+<p><strong>SmolVLA:</strong></p>
 <ul>
-  <li>Oberer Teil, beschriftet mit »Supervised Learning (Vortraining)« und »System 1«: Roboterzustand (lineare Projektion), Bildaufnahmen (Vision Language Encoder SigLIP) und Textanweisung (SmolLM2 Text Encoder) gehen in einen SmolLM2 Language Decoder. Er liefert eine latente Repräsentation $c$ der zu lösenden Aufgabe. Langsames Reasoning, generiert Zwischenziele. SmolVLA 350M Parameter, Figure AI 8B Parameter mit rund 10 Hz.</li>
-  <li>Unterer Teil, beschriftet mit »Reinforcement Learning (Policy Training)« und »System 2«: Die Policy $v_\theta(x, t, c)$ wird von $t = 0$ bis $t = n$ mehrfach mit gleichen Gewichten angewendet und integriert. Aus Rauschen $x_0$ entsteht so die Stellgröße $x_n$. Hochfrequente Regelung direkt zum aktuellen Ziel. SmolVLA 100M Parameter, Figure AI 80M Parameter mit rund 200 Hz.</li>
+  <li><strong>Langsamer Teil (VLM):</strong> Roboterzustand, Bilder und Textanweisung ergeben eine latente Repräsentation $c$ der Aufgabe. Langsames Reasoning, generiert Zwischenziele. SmolVLA 350M Parameter, Figure AI 8B Parameter mit rund 10 Hz.</li>
+  <li><strong>Schneller Teil (Policy):</strong> Die Policy $v_\theta(x, t, c)$ wird von $t = 0$ bis $t = n$ mehrfach mit gleichen Gewichten angewendet und integriert. Aus Rauschen $x_0$ entsteht so die Stellgröße $x_n$. Hochfrequente Regelung direkt zum aktuellen Ziel. SmolVLA 100M Parameter, Figure AI 80M Parameter mit rund 200 Hz.</li>
 </ul>
 <div class="box hinweis">
   <div class="box-title">Hinweise zur Abbildung</div>
@@ -528,7 +526,7 @@
   </ol>
   <p><strong>Aber: Generalisierung ≠ beliebig.</strong> Trainings- und Testverteilung müssen ähnlich sein.</p>
 </div>
-<p><strong>Abbildung F31:</strong> π<sub>0.7</sub> bekommt Sprache und Beobachtung und erzeugt daraus Aktionen. Im Bild schneidet ein Roboter eine Zucchini nach der Anweisung »cut the zucchini, make no mistakes«.</p>
+<p>π<sub>0.7</sub> bekommt Sprache und Beobachtung und erzeugt daraus Aktionen.</p>
 
 <h3 id="so-what-vla">So What? <span class="folie">F32</span></h3>
 <p><strong>Diskussion auf der Folie:</strong> Welche Lernarten stecken in einem VLA? Antwort nach F30: Self-Supervised (LLM), Supervised bzw. kontrastiv (Vision/VLM), Supervised Imitation (Action Head), optional Reinforcement Learning.</p>

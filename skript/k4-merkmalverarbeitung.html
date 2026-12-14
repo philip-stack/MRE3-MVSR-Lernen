@@ -91,8 +91,8 @@
     <li>Beide groß: <strong>Ecke</strong> ($\lambda_1 \sim \lambda_2$, $f$ steigt in alle Richtungen)</li>
   </ol>
 </div>
-<p>F9 zeigt die Verteilung der Ableitungen $(\mathcal I_x, \mathcal I_y)$ für drei Patch-Typen. Bei einer Fläche liegt eine kleine Wolke um den Ursprung. Bei einer Kante ist die Wolke in eine Richtung lang gezogen. Bei einer Ecke streut sie in zwei Richtungen.</p>
-<p>F10 zeigt die Interpretation der Eigenwerte in der $\lambda_1$-$\lambda_2$-Ebene. Grau beim Ursprung liegt die Fläche (»flat region«). Orange entlang der beiden Achsen liegen die Kanten mit $\lambda_1 \gg \lambda_2$ bzw. $\lambda_2 \gg \lambda_1$. Pink dazwischen liegt die Ecke. Dort sind beide Eigenwerte groß und $\lambda_1 \sim \lambda_2$. Die Änderung $E$ steigt in alle Richtungen. $E$ in der Abbildung entspricht $f$ aus Gleichung (1). Die Bereiche sind durch schräge Linien getrennt.</p>
+<p>Die Ableitungen $(\mathcal I_x, \mathcal I_y)$ eines Patches bilden bei einer Fläche eine kleine Wolke um den Ursprung. Bei einer Kante ist die Wolke in eine Richtung lang gezogen. Bei einer Ecke streut sie in zwei Richtungen.</p>
+<p>Sind beide Eigenwerte klein, liegt eine Fläche vor. Bei $\lambda_1 \gg \lambda_2$ bzw. $\lambda_2 \gg \lambda_1$ liegt eine Kante vor. Sind beide groß und $\lambda_1 \sim \lambda_2$, liegt eine Ecke vor. Dort steigt die Änderung in alle Richtungen. $E$ auf der Folie entspricht $f$ aus Gleichung (1).</p>
 <div class="box eigen">
   <div class="box-title">Eigene Ergänzung · warum Eigenwerte das Drehproblem lösen</div>
   <p>Eine um 45° gedrehte Kante hat große Werte in $\mathcal I_x$ und $\mathcal I_y$. Der naive Test meldet dann fälschlich eine Ecke. Die Eigenwerte von $\mathbf M$ hängen dagegen nicht von der Drehung ab. Die Eigenvektoren drehen sich mit dem Bild mit, die Eigenwerte bleiben gleich. Eine gedrehte Kante hat weiterhin einen großen und einen kleinen Eigenwert. Für symmetrische $2\times2$-Matrizen gilt</p>
@@ -120,7 +120,7 @@
 </div>
 
 <h3 id="response">Harris-Antwort R <span class="folie">F12</span></h3>
-<p>Das Beispiel auf F12 zeigt das Originalbild, die Harris-Antwort und die abgeleiteten Punkte. Die Antwort basiert laut Bildunterschrift auf</p>
+<p>Die Harris-Antwort basiert laut Bildunterschrift auf</p>
 <div class="box formel">
   <div class="box-title">Formel · Harris-Antwort (Folie)</div>
   $$R = \lambda_1\lambda_2 - k(\lambda_1 - \lambda_2)^2$$
@@ -150,7 +150,7 @@
 </div>
 
 <h3 id="gftt">Good Features to Track (Shi-Tomasi) <span class="folie">F13</span></h3>
-<p>Erweiterung der Harris-Eckenerkennung um eine neue $\lambda_{1,2}$-Analyse (Shi und Tomasi). Die Abbildung teilt die $\lambda_1$-$\lambda_2$-Ebene durch einen Schwellwert $\lambda_{\min}$ auf beiden Achsen in vier Bereiche.</p>
+<p>Erweiterung der Harris-Eckenerkennung um eine neue $\lambda_{1,2}$-Analyse (Shi und Tomasi). Ein Schwellwert $\lambda_{\min}$ auf beiden Achsen teilt die $\lambda_1$-$\lambda_2$-Ebene in vier Bereiche.</p>
 <ul>
   <li>Grün, beide Eigenwerte über $\lambda_{\min}$: Ecke</li>
   <li>Orange, nur ein Eigenwert über $\lambda_{\min}$: Kante</li>
@@ -158,7 +158,7 @@
 </ul>
 <div class="box eigen">
   <div class="box-title">Eigene Ergänzung · Kriterium als Formel</div>
-  <p>Aus der Abbildung folgt das Kriterium $\min(\lambda_1, \lambda_2) > \lambda_{\min}$ für eine Ecke. Shi und Tomasi verwenden also direkt den kleineren Eigenwert als Antwort, $R = \min(\lambda_1, \lambda_2)$. In OpenCV heißt die Funktion <code>goodFeaturesToTrack</code>. Die Folie zitiert das Paper mit »CVPR, 2000«, erschienen ist es 1994.</p>
+  <p>Für eine Ecke gilt $\min(\lambda_1, \lambda_2) > \lambda_{\min}$. Shi und Tomasi verwenden also direkt den kleineren Eigenwert als Antwort, $R = \min(\lambda_1, \lambda_2)$. In OpenCV heißt die Funktion <code>goodFeaturesToTrack</code>. Die Folie zitiert das Paper mit »CVPR, 2000«, erschienen ist es 1994.</p>
 </div>
 
 <div data-viz="k4-lambda" data-title="Die λ1–λ2-Ebene">Jeder Punkt der Ebene ist ein mögliches Eigenwertpaar. Die Farben zeigen die Klassifikation des gewählten Verfahrens. Der rote Punkt ist das aktuelle Fenster aus der Visualisierung oben. Ein Klick setzt einen zweiten Testpunkt. Mit dem Umschalter lässt sich die Folienformel mit der Literaturformel vergleichen. Bei $\lambda_1 = \lambda_2$ ist der Strafterm der Folienformel null, die Literaturformel zieht dort mehr ab. Der Regler $\lambda_{\min}$ legt auch fest, ab wann das Fenster oben einen Eigenwert »groß« nennt.</div>
@@ -225,7 +225,7 @@
   </ol>
 </div>
 <ul>
-  <li><strong>Grundstruktur F19:</strong> Basis ist ein »upscaled« (hochskaliertes) Bild. In jeder Stufe (<strong>Oktave</strong>) wird mehrmals »verwischt«. Laut Abbildung ist jede weitere Oktave kleiner. Üblich ist die halbe Auflösung.</li>
+  <li><strong>Grundstruktur F19:</strong> Basis ist ein »upscaled« (hochskaliertes) Bild. In jeder Stufe (<strong>Oktave</strong>) wird mehrmals »verwischt«. Jede weitere Oktave ist kleiner, üblich ist die halbe Auflösung.</li>
   <li><strong>F20:</strong> Es wird die <strong>Differenz zwischen benachbarten Bildern</strong> einer Oktave gebildet. Die Anzahl der Bilder wird dadurch kleiner.</li>
 </ul>
 <div class="box merk">
@@ -242,7 +242,7 @@
   <ul>
     <li>Die Differenz zweier unterschiedlich stark geglätteter Bilder heißt <strong>Difference of Gaussians (DoG)</strong>. Sie reagiert auf Blobs, deren Größe zur Glättung passt.</li>
     <li>Ein Pixel ist ein Extremum, wenn es größer oder kleiner ist als alle <strong>26 Nachbarn</strong>: 8 im eigenen Differenzbild und je 9 im Bild davor und danach.</li>
-    <li>Die Abbildung auf F19 zeigt 6 verwischte Bilder pro Oktave. Daraus werden auf F20 5 Differenzbilder und auf F21 3 Ebenen mit Extrema, weil das erste und letzte Differenzbild nur als Nachbar dient.</li>
+    <li>Pro Oktave gibt es 6 verwischte Bilder (F19). Daraus werden 5 Differenzbilder (F20) und 3 Ebenen mit Extrema (F21), weil das erste und letzte Differenzbild nur als Nachbar dient.</li>
   </ul>
 </div>
 

@@ -26,7 +26,6 @@
     <li>Inverse Kinematik von Manipulatoren (Roboterkinematik)</li>
     <li>Computer Vision (Inhalt dieser LV)</li>
   </ol>
-  <p>Die Abbildung auf F2 zeigt ViT-VS, eine generalisierende Visual-Servoing-Pipeline. Ein Roboter greift dort Objekte einer Kategorie (Schuh, Tasse, Spielzeugauto). Das Thema kommt in Kapitel 7 wieder vor.</p>
 </div>
 <div class="box merk">
   <div class="box-title">Was müssen wir machen? Informationen aus dem Bild extrahieren <span class="anzahl">4</span> <span class="folie">F3</span></div>
@@ -36,7 +35,6 @@
     <li>Merkmale</li>
     <li>Oberflächen</li>
   </ol>
-  <p>Die Abbildung zeigt Kanten, die mit dem Canny-Algorithmus gefunden wurden.</p>
 </div>
 
 <h3 id="schritt1">Schritt 1 · Der Roboter sieht Daten <span class="folie">F4</span></h3>
@@ -154,7 +152,6 @@
     <li>Ungleichmäßige Beleuchtung → Schatten, Überbelichtung</li>
   </ol>
 </div>
-<p>Die Abbildung auf F10 zeigt einen CCD-Farbfilter. Vor jedem Sensor-Pixel sitzt ein Filter für R, G oder B. Das Muster dazu folgt im Abschnitt Bayer-Pattern.</p>
 
 <h3 id="matrix">Das Bild als Matrix <span class="folie">F11</span></h3>
 <div class="box formel">
@@ -207,8 +204,8 @@
   <div class="box-title">Wichtig für uns</div>
   <p>Die intrinsische Matrix $K$ ist <strong>fest für eine Kamera</strong>. Sie wandelt Kamerakoordinaten $(X_c, Y_c, Z_c)$ in Pixelkoordinaten $(u, v)$ um. Die extrinsischen Parameter ändern sich, wenn die Kamera bewegt wird.</p>
 </div>
-<p><span class="folie">F13</span> Die linke Abbildung zeigt das Kamerakoordinatensystem C, die Bildebene mit Bildkoordinatensystem S und eine AR-Marke mit Markenkoordinatensystem M. $K$ bildet von C auf die Bildebene ab. $T_{cm}$ ist die Transformation zwischen Kamera und Marke. Der Punkt $(c_x, c_y)$ ist der Hauptpunkt in der Bildebene. Die rechte Abbildung zeigt die Brennweite als Abstand zwischen Brennpunkt (Kameraursprung) und Bildebene. Die optische Achse durchstößt die Bildebene im Hauptpunkt $(c_x, c_y)$. Der Ursprung der Pixelkoordinaten liegt oben links in der Bildebene. Ein Lichtstrahl vom Punkt $P = (X, Y, Z)$ trifft die Bildebene im Pixel $(u, v)$.</p>
-<p><span class="folie">F14</span> Die Abbildung zeigt Kamera- und Weltkoordinaten. Im Weltursprung $(0, 0, 0)$ mit den Achsen $x, y, z$ beginnt der Vektor zur Kameraposition (Auge). Die Blickrichtung der Kamera läuft entlang der optischen Achse. Die Abbildungsebene hat die Achsen V und W und die Breite ScreenWidth. Ein Sehstrahl vom Auge zu einem Objekt (Dreieck) schneidet die Abbildungsebene im Bildpunkt.</p>
+<p class="folie-anker" hidden><span class="folie">F13</span></p>
+<p class="folie-anker" hidden><span class="folie">F14</span></p>
 
 <div class="box eigen">
   <div class="box-title">Eigene Ergänzung · homogene Koordinaten und Skalierung</div>
@@ -252,7 +249,6 @@
     <tr><td>Korrigiert durch ein Polynom in $r^2, r^4, r^6$</td><td></td></tr>
   </tbody>
 </table>
-<p>Die Abbildung auf F15 zeigt ein Raster, das durch eine Linse mit Blende abgebildet wird. Je nach Lage der Blende entsteht ein kissenförmig oder tonnenförmig verzerrtes Raster. Bei symmetrischer Anordnung bleibt das Raster unverzerrt.</p>
 <div class="box formel">
   <div class="box-title">Formel · radiale Verzeichnung (Eigenstudium 1, OpenCV-Modell)</div>
   $$x = \frac{X}{Z},\quad y = \frac{Y}{Z},\quad r^2 = x^2 + y^2$$
@@ -288,7 +284,6 @@
     <li><strong>Farbkanäle</strong> sind die Komponenten, die kombiniert werden, um eine Farbe darzustellen.</li>
     <li><strong>Bit Depth</strong> beschreibt die Anzahl an Bits, die pro Farbkanal verwendet werden.</li>
   </ol>
-  <p>Die Abbildung zeigt den Gamut unterschiedlicher RGB-Räume im Farbdiagramm.</p>
 </div>
 
 <h3 id="rgb">RGB <span class="folie">F17</span></h3>
@@ -311,7 +306,7 @@
     <li>Wir nehmen Helligkeit primär über Grün wahr.</li>
     <li>Mehr Grün ergibt eine höhere wahrgenommene Auflösung.</li>
   </ol>
-  <p>Die Abbildung zeigt die Hellempfindlichkeitsfunktion $V(\lambda)$ des menschlichen Auges. Ihr Maximum liegt im Grünen.</p>
+  <p>Die Hellempfindlichkeit $V(\lambda)$ des menschlichen Auges hat ihr Maximum im Grünen.</p>
 </div>
 
 <h3 id="demosaicing">Demosaicing <span class="folie">F20</span></h3>
@@ -375,7 +370,7 @@
 
 <h2 id="tiefe">Tiefe <span class="folie">F23–F26</span></h2>
 <h3 id="tiefe-dim">Tiefe als zusätzliche Dimension <span class="folie">F23</span></h3>
-<p>Ein Bild hat 2D-Koordinaten $(u, v)$. Die Tiefe $Z$ ergänzt die dritte Dimension. $Z$ ist die Distanz vom Sensor zur Szene. Pro Pixel hat man dann $(u, v, Z)$. Als Einheit dienen Millimeter, Zentimeter oder Meter. Die Tiefe kann relativ (normalisiert) oder absolut sein. Die Abbildung zeigt eine Beispielszene als RGB-Bild und daneben als Tiefenbild.</p>
+<p>Ein Bild hat 2D-Koordinaten $(u, v)$. Die Tiefe $Z$ ergänzt die dritte Dimension. $Z$ ist die Distanz vom Sensor zur Szene. Pro Pixel hat man dann $(u, v, Z)$. Als Einheit dienen Millimeter, Zentimeter oder Meter. Die Tiefe kann relativ (normalisiert) oder absolut sein.</p>
 
 <h3 id="stereo">Stereo-Kamera <span class="folie">F24</span></h3>
 <div class="box merk">
@@ -443,7 +438,6 @@
     <li>rauscharm im Nahbereich</li>
     <li>Löcher an Kanten und Reflexionen</li>
   </ol>
-  <p>Die Abbildung zeigt das Tiefenbild einer Szene mit Farbskala in Metern. Gelb steht für 0,5 m (nah, kleine Tiefe), Dunkelviolett für rund 5 m (fern, große Tiefe).</p>
 </div>
 <div class="box hinweis">
   <div class="box-title">Achtung · »unabhängig von Beleuchtung«</div>

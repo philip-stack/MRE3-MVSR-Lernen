@@ -266,7 +266,7 @@
   <li>Beim <strong>Density-Based Clustering</strong> ist die Anzahl der Cluster kein Hyperparameter. Sie wird anhand der Punktedichte ermittelt.</li>
   <li>Diskussion auf der Folie: Anwendung von Clustering in Computer Vision und Roboterregelung.</li>
 </ul>
-<p>Die Abbildung (scikit-learn) zeigt dieselben Datensätze mit vier Verfahren (Single, Average, Complete und Ward Linkage). Je nach Verfahren entstehen andere Cluster.</p>
+<p>Je nach Verfahren (Single, Average, Complete oder Ward Linkage) entstehen aus denselben Daten andere Cluster.</p>
 
 <h3 id="kmeans-knn">k-Means und kNN <span class="folie">F27</span></h3>
 <p>Idee von <strong>k-Means-Clustering</strong> ist die Zuordnung von Datenpunkten mittels euklidischer Distanz zu anderen Punkten. Die Folie verweist auf k-Means-Clustering ↔ kNN-Klassifizierung. Zuerst werden Cluster-Zentren festgelegt. Dann wird anhand der $k$ nächsten Nachbarn entschieden, zu welchem Cluster der Datenpunkt gehört.</p>
@@ -274,7 +274,7 @@
   <li>$k = 1$ ergibt eine einfache Interpolation der Nachbarn.</li>
   <li>Hohes $k$ ergibt eine Glättung in Grenzbereichen.</li>
 </ul>
-<p>In der Abbildung liegt ein »Fitted Point« in der Mitte. Mit kleinem $k$ (innerer Kreis) wird er Klasse 1 zugeordnet, mit größerem $k$ (äußerer Kreis) Klasse 2. Der innere Kreis enthält drei Quadrate und eine Raute, die Mehrheit sind Quadrate. Im äußeren Kreis überwiegen die Rauten, die Mehrheit kippt zu Klasse 2.</p>
+<p>Das Ergebnis hängt von $k$ ab. Derselbe Punkt kann mit kleinem $k$ zu Klasse 1 und mit größerem $k$ zu Klasse 2 gehören, weil sich die Mehrheit im größeren Kreis verschiebt.</p>
 <div class="box hinweis">
   <div class="box-title">Hinweis · die Folie vermischt zwei Verfahren</div>
   <p>k-Means und kNN sind verschiedene Verfahren mit verschiedenem $k$.</p>
@@ -288,7 +288,7 @@
 <div data-viz="k6-knn" data-title="kNN-Klassifikation nach der Abbildung auf F27">Der Anfragepunkt lässt sich ziehen. Der Kreis umschließt die $k$ nächsten Nachbarn, entschieden wird per Mehrheit. Die Punkte sind ein vereinfachter Nachbau der Abbildung, nicht die Folienpunkte. Hier gilt bei $k = 3$ Klasse 1 (zwei Quadrate, eine Raute) und bei $k = 7$ Klasse 2 (zwei Quadrate, fünf Rauten). Mit eingefärbten Entscheidungsgebieten sieht man die Wirkung von $k$. Bei $k = 1$ ist die Grenze zerklüftet, bei großem $k$ glatt.</div>
 
 <h3 id="kmeans">k-Means-Clustering <span class="folie">F28–F29</span></h3>
-<p>k-Means ist ein einfaches Verfahren zum Clustering. Die Daten sollen in $k$ Gruppen aufgeteilt werden. Jede Gruppe wird durch ein <strong>Zentrum</strong> beschrieben. Die Punkte werden jeweils dem <strong>nächstgelegenen Zentrum</strong> zugeordnet. Die Abbildung auf F28 zeigt das Ergebnis für die zwölf Immobilien von F25 mit $k = 3$. Jedes Cluster ist eingefärbt, sein Zentrum ist mit × markiert.</p>
+<p>k-Means ist ein einfaches Verfahren zum Clustering. Die Daten sollen in $k$ Gruppen aufgeteilt werden. Jede Gruppe wird durch ein <strong>Zentrum</strong> beschrieben. Die Punkte werden jeweils dem <strong>nächstgelegenen Zentrum</strong> zugeordnet. F28 wendet das mit $k = 3$ auf die zwölf Immobilien von F25 an.</p>
 <div class="box merk">
   <div class="box-title">Ablauf · k-Means <span class="anzahl">5</span></div>
   <ol>
