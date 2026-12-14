@@ -490,12 +490,107 @@
     }
   };
 
+  /* ---------- Folienbilder (nur wenn der Ordner folien/ vorhanden ist) ---------- */
+  const folienPfad = (k, n) => root() + "folien/k" + k + "/F" + n + ".jpg";
+
+  // "F2–F8", "F7, F9" → [2..8], [7, 9]
+  function folienListe(s) {
+    const out = [];
+    String(s).replace(/F(\d+)(?:\s*[–-]\s*F?(\d+))?/g, (_, a, b) => {
+      for (let n = +a; n <= +(b || a); n++) out.push(n);
+    });
+    return out;
+  }
+
+  function folienDa(k, cb) {
+    const img = new Image();
+    img.onload = () => cb(true);
+    img.onerror = () => cb(false);
+    img.src = folienPfad(k, 1);
+  }
+
+  let lb = null;
+  function lightbox(k, liste, start) {
+    if (!lb) {
+      lb = el("div", { class: "lightbox", tabindex: "-1" });
+      lb.innerHTML = '<button class="lb-x" type="button" aria-label="Schließen">×</button><button class="lb-prev" type="button" aria-label="Vorherige Folie">‹</button><img alt=""><button class="lb-next" type="button" aria-label="Nächste Folie">›</button><div class="lb-cap"></div>';
+      document.body.appendChild(lb);
+      lb.addEventListener("click", (e) => {
+        if (e.target === lb || e.target.classList.contains("lb-x")) lb.classList.remove("open");
+        else if (e.target.classList.contains("lb-prev")) lb.go(-1);
+        else if (e.target.classList.contains("lb-next")) lb.go(1);
+      });
+      document.addEventListener("keydown", (e) => {
+        if (!lb.classList.contains("open")) return;
+        if (e.key === "Escape") lb.classList.remove("open");
+        if (e.key === "ArrowLeft") lb.go(-1);
+        if (e.key === "ArrowRight") lb.go(1);
+      });
+    }
+    let i = Math.max(0, liste.indexOf(start));
+    lb.go = (d) => {
+      i = Math.min(liste.length - 1, Math.max(0, i + d));
+      lb.querySelector("img").src = folienPfad(k, liste[i]);
+      lb.querySelector(".lb-cap").textContent = "K" + k + " · Folie F" + liste[i] + (liste.length > 1 ? "  (" + (i + 1) + "/" + liste.length + ")" : "");
+      lb.querySelector(".lb-prev").hidden = i === 0;
+      lb.querySelector(".lb-next").hidden = i === liste.length - 1;
+    };
+    lb.go(0);
+    lb.classList.add("open");
+    lb.focus();
+  }
+
+  // Macht ein Element mit Folienangabe anklickbar
+  function folienLink(node, k, text) {
+    const liste = folienListe(text);
+    if (!liste.length) return;
+    node.classList.add("folie-link");
+    node.title = "Folie anzeigen";
+    node.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); lightbox(k, liste, liste[0]); });
+  }
+
+  function folienBilder() {
+    const k = document.body.getAttribute("data-kapitel");
+    if (!k) return;
+    folienDa(k, (ok) => {
+      if (!ok) return;
+      document.body.classList.add("mit-folien");
+      const spans = [...document.querySelectorAll("main span.folie")];
+      // jede Folie genau einmal, beim genauesten Verweis
+      const ziel = {};
+      spans.forEach((s, idx) => {
+        const liste = folienListe(s.textContent);
+        folienLink(s, k, s.textContent);
+        liste.forEach((n) => {
+          if (!ziel[n] || liste.length < ziel[n].len) ziel[n] = { idx, len: liste.length };
+        });
+      });
+      const proSpan = {};
+      Object.keys(ziel).map(Number).sort((a, b) => a - b).forEach((n) => (proSpan[ziel[n].idx] = proSpan[ziel[n].idx] || []).push(n));
+      Object.keys(proSpan).forEach((idx) => {
+        const s = spans[idx], liste = proSpan[idx];
+        let anker = s.closest("h2, h3, h4, p, li, td, .box-title, div");
+        if (!anker) return;
+        if (anker.matches("li, td, .box-title")) anker = anker.closest("ul, ol, table, .box") || anker;
+        const fig = el("div", { class: "folien" + (liste.length === 1 ? " einzeln" : "") }, liste.map((n) => {
+          const img = el("img", { loading: "lazy", alt: "Folie F" + n, src: folienPfad(k, n) });
+          img.addEventListener("error", () => fig2.remove());
+          const fig2 = el("figure", {}, [img, el("figcaption", { text: "F" + n })]);
+          fig2.addEventListener("click", () => lightbox(k, liste, n));
+          return fig2;
+        }));
+        anker.insertAdjacentElement("afterend", fig);
+      });
+    });
+  }
+
   /* ---------- Start ---------- */
   function init() {
     buildNav();
     buildToc();
     mountViz();
     initReveals();
+    folienBilder();
     renderMath(document.body);
     let t = 0;
     window.addEventListener("resize", () => { clearTimeout(t); t = setTimeout(redrawAll, 120); });
@@ -508,7 +603,8 @@
 
   window.MV = {
     KAPITEL, progress, el, fmt, renderMath, initReveals, slider, select, checkbox, button,
-    canvas, drag, redrawAll, arrow, text, circle, line, plot, loop, viz, col, M, load, save
+    canvas, drag, redrawAll, arrow, text, circle, line, plot, loop, viz, col, M, load, save,
+    folienDa, folienLink
   };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

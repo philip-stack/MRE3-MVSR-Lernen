@@ -23,6 +23,15 @@
   if (/^k[1-8]$/.test(hash)) state.k = hash.slice(1);
   if (hash === "rechnen" || hash === "merklisten") state.ansicht = hash;
 
+  // Folienangaben werden anklickbar, sobald die Folienbilder lokal vorliegen
+  let folienOk = false;
+  function folienTag(k, folie) {
+    const t = el("span", { class: "tag", text: "Folie " + folie });
+    if (folienOk) MV.folienLink(t, k, folie);
+    return t;
+  }
+  MV.folienDa(1, (ok) => { if (ok) { folienOk = true; render(); } });
+
   const host = document.getElementById("katalog");
   const filterBox = el("div", { class: "filters no-print" });
   const stats = el("div", { class: "stats" });
@@ -90,7 +99,7 @@
       el("span", { class: "tag", text: "K" + m.k }),
       el("span", { class: "tag typ", text: "Merkliste" }),
       el("span", { class: "tag", text: m.anzahl + (m.anzahl === 1 ? " Punkt" : " Punkte") }),
-      m.folie ? el("span", { class: "tag", text: "Folie " + m.folie }) : null,
+      m.folie ? folienTag(m.k, m.folie) : null,
       status !== null ? el("span", { class: "tag", text: STATUS_TEXT[status] }) : null
     ]));
     box.appendChild(el("div", { class: "frage-text", html: m.titel }));
@@ -190,7 +199,7 @@
     const meta = el("div", { class: "frage-meta" }, [
       el("span", { class: "tag", text: "K" + f.k }),
       el("span", { class: "tag typ", text: TYPEN[f.typ] || f.typ }),
-      f.folie ? el("span", { class: "tag", text: "Folie " + f.folie }) : null,
+      f.folie ? folienTag(f.k, f.folie) : null,
       status !== null ? el("span", { class: "tag", text: STATUS_TEXT[status] }) : null
     ]);
     box.appendChild(meta);

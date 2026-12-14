@@ -296,7 +296,31 @@ main { min-width: 0; }
 
 .footer { color: var(--muted); font-size: .82rem; margin-top: 4em; border-top: 1px solid var(--border); padding-top: 1em; }
 
+/* Folienbilder, nur lokal sichtbar */
+.folie-link { cursor: pointer; color: var(--link); border-color: var(--link); }
+.folie-link:hover { background: var(--accent-soft); }
+.folien { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin: 10px 0 18px; }
+.folien.einzeln { grid-template-columns: minmax(0, 640px); }
+.folien figure { margin: 0; cursor: zoom-in; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; box-shadow: var(--shadow); }
+.folien img { display: block; width: 100%; height: auto; background: #fff; }
+.folien figcaption { font-size: .75rem; color: var(--muted); padding: 3px 8px; }
+.lightbox { position: fixed; inset: 0; z-index: 1000; display: none; align-items: center; justify-content: center; background: rgba(8, 12, 20, .88); padding: 48px 56px; }
+.lightbox.open { display: flex; }
+.lightbox img { max-width: 100%; max-height: 100%; background: #fff; border-radius: 4px; box-shadow: 0 10px 40px rgba(0, 0, 0, .5); }
+.lightbox button { position: absolute; background: rgba(255, 255, 255, .12); color: #fff; border: 0; border-radius: 999px; width: 44px; height: 44px; font-size: 1.8rem; line-height: 1; cursor: pointer; }
+.lightbox button:hover { background: rgba(255, 255, 255, .25); }
+.lightbox .lb-x { top: 10px; right: 10px; }
+.lightbox .lb-prev { left: 8px; top: 50%; transform: translateY(-50%); }
+.lightbox .lb-next { right: 8px; top: 50%; transform: translateY(-50%); }
+.lightbox .lb-cap { position: absolute; bottom: 12px; left: 0; right: 0; text-align: center; color: #e5e7eb; font-size: .85rem; }
+@media (max-width: 560px) {
+  .folien { grid-template-columns: 1fr; }
+  .lightbox { padding: 56px 6px; }
+  .lightbox .lb-prev, .lightbox .lb-next { top: auto; bottom: 4px; transform: none; }
+}
+
 @media print {
+  .folien, .lightbox { display: none !important; }
   :root, :root[data-theme="dark"] {
     --bg: #fff; --surface: #fff; --surface-2: #f3f4f6; --text: #000; --muted: #333; --border: #bbb;
     color-scheme: light;
