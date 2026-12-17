@@ -40,6 +40,7 @@
 .diagramm .pfeil { stroke: var(--accent); stroke-width: 1.5; fill: none; }
 .diagramm .pfeilspitze { fill: var(--accent); }
 .diagramm .rueck { stroke: var(--muted); stroke-dasharray: 5 4; }
+.herkunft { font-size: .8rem; font-weight: 500; color: var(--muted); margin-left: .6em; }
 .abb-reihe.drei { grid-template-columns: repeat(3, 1fr); }
 .abb-reihe.drei img { aspect-ratio: 1; object-fit: contain; background: var(--surface-2); }
 @media (max-width: 560px) { .abb-reihe { grid-template-columns: repeat(2, 1fr); } .punkte td, .punkte th { padding: 4px 6px; } }
@@ -48,9 +49,9 @@
 <body data-page="alt" data-root="">
 <div class="page single">
 <main>
-<div class="kicker">17.12.2026 · fünf Varianten</div>
+<div class="kicker">17.12.2026 · fünf Varianten und Zufallsmodus</div>
 <h1>Altprüfung</h1>
-<p class="lead">Schriftliche Prüfung vom 17.12.2026. Gruppe A ist aus dem Gedächtnisprotokoll nachgestellt. Die Gruppen B bis E sind selbst erstellte Übungsvarianten im selben Aufbau. Zusammen decken sie alle acht Kapitel ab. Es gab keine Berechnungen.</p>
+<p class="lead">Schriftliche Prüfung vom 17.12.2026. Gruppe A ist aus dem Gedächtnisprotokoll nachgestellt. Die Gruppen B bis E sind selbst erstellte Übungsvarianten im selben Aufbau. Zusammen decken sie alle acht Kapitel ab. Im Tab Zufall wird aus allen fünf Gruppen eine neue Prüfung gemischt. Es gab keine Berechnungen.</p>
 
 <div class="box hinweis">
 <div class="box-title">Rahmen der Prüfung</div>
@@ -69,6 +70,7 @@
 <button type="button" role="tab" class="gruppen-tab" data-g="c" aria-selected="false">Gruppe C <small>Übungsvariante</small></button>
 <button type="button" role="tab" class="gruppen-tab" data-g="d" aria-selected="false">Gruppe D <small>Übungsvariante</small></button>
 <button type="button" role="tab" class="gruppen-tab" data-g="e" aria-selected="false">Gruppe E <small>Übungsvariante</small></button>
+<button type="button" role="tab" class="gruppen-tab" data-g="z" aria-selected="false">Zufall <small>aus A bis E gemischt</small></button>
 </div>
 <p class="no-print"><button class="btn" type="button" id="alleLoesungen">Alle Lösungen zeigen</button></p>
 
@@ -1785,6 +1787,22 @@ $$\operatorname{Attention}(Q, K, V) = \operatorname{softmax}\!\left(\frac{Q K^\t
 </section>
 </div>
 
+<div class="gruppe" id="gruppe-z" hidden>
+<div class="box eigen">
+<div class="box-title">Zufallsprüfung</div>
+<p>Für jeden der zehn Aufgabenplätze wird zufällig eine Aufgabe aus den Gruppen A bis E gezogen. Die Punkte bleiben gleich, weil alle Gruppen dieselbe Verteilung haben. Der Link in der Adresszeile hält die Zusammenstellung fest. So lässt sich dieselbe Prüfung später wieder öffnen.</p>
+<p class="no-print"><button class="btn" type="button" id="neueZufall">Neue Zufallsprüfung ziehen</button></p>
+</div>
+
+<div class="tabelle-scroll"><table class="punkte">
+<thead><tr><th>Aufgabe</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th><th>Summe</th></tr></thead>
+<tbody><tr><th>Punkte</th><td>6</td><td>7</td><td>6</td><td>6</td><td>6</td><td>8</td><td>6</td><td>8</td><td>6</td><td>6</td><td>65</td></tr>
+<tr id="zufallZeile"><th>Gruppe</th></tr></tbody>
+</table></div>
+
+<div id="zufallAufgaben"></div>
+</div>
+
 <p style="color: var(--muted); font-size: .85rem; margin-top: 2em;">Gruppe A ist aus dem Gedächtnisprotokoll der Prüfung vom 17.12.2026 nachgestellt. Die Gruppen B bis E sind selbst erstellte Übungsvarianten. Die Lösungen sind ausgearbeitet und nicht offiziell.</p>
 </main>
 </div>
@@ -1833,6 +1851,58 @@ $$\operatorname{Attention}(Q, K, V) = \operatorname{softmax}\!\left(\frac{Q K^\t
     g.setAttribute("data-auf", auf ? "1" : "0");
     knopfText();
   });
+  var zCode = "";
+  function zieheCode() {
+    var c = "";
+    for (var i = 0; i < 10; i++) c += "abcde".charAt(Math.floor(Math.random() * 5));
+    return c;
+  }
+  function baueZufall(code) {
+    var ziel = document.getElementById("zufallAufgaben");
+    var zeile = document.getElementById("zufallZeile");
+    ziel.innerHTML = "";
+    zeile.innerHTML = "<th>Gruppe</th>";
+    for (var i = 0; i < 10; i++) {
+      var g = code.charAt(i);
+      var s = document.getElementById(g + (i + 1)).closest("section").cloneNode(true);
+      // IDs und Marker-Verweise eindeutig machen
+      s.querySelectorAll("[id]").forEach(function (e) { e.id = "z-" + e.id; });
+      s.querySelectorAll("[marker-end]").forEach(function (e) { e.setAttribute("marker-end", e.getAttribute("marker-end").replace("url(#", "url(#z-")); });
+      s.querySelectorAll(".reveal-wrap").forEach(function (w) {
+        w.classList.remove("open");
+        w.querySelector("button").textContent = w.parentNode.getAttribute("data-label") || "Antwort zeigen";
+      });
+      s.querySelectorAll("input").forEach(function (x) { x.checked = false; });
+      s.querySelectorAll(".mc-block").forEach(zuruecksetzen);
+      var t = document.createElement("span");
+      t.className = "herkunft";
+      t.textContent = "aus Gruppe " + g.toUpperCase();
+      s.querySelector("h2").appendChild(t);
+      ziel.appendChild(s);
+      var td = document.createElement("td");
+      td.textContent = g.toUpperCase();
+      zeile.appendChild(td);
+    }
+    zeile.appendChild(document.createElement("td"));
+    zCode = code;
+    document.getElementById("gruppe-z").setAttribute("data-auf", "0");
+  }
+  // Klone haben keine Listener, daher Delegation
+  document.getElementById("zufallAufgaben").addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (!b) return;
+    if (b.classList.contains("mc-check")) { markiere(b.closest(".mc-block"), true); return; }
+    var w = b.parentNode;
+    if (w.classList.contains("reveal-wrap")) {
+      w.classList.toggle("open");
+      b.textContent = w.classList.contains("open") ? "Ausblenden" : (w.parentNode.getAttribute("data-label") || "Antwort zeigen");
+    }
+  });
+  document.getElementById("neueZufall").addEventListener("click", function () {
+    baueZufall(zieheCode());
+    history.replaceState(null, "", "#z-" + zCode);
+    knopfText();
+  });
   function zeige(id, scroll) {
     document.querySelectorAll(".gruppe").forEach(function (g) { g.hidden = g.id !== "gruppe-" + id; });
     document.querySelectorAll(".gruppen-tab").forEach(function (b) { b.setAttribute("aria-selected", b.getAttribute("data-g") === id ? "true" : "false"); });
@@ -1842,13 +1912,23 @@ $$\operatorname{Attention}(Q, K, V) = \operatorname{softmax}\!\left(\frac{Q K^\t
   document.querySelectorAll(".gruppen-tab").forEach(function (b) {
     b.addEventListener("click", function () {
       var id = b.getAttribute("data-g");
-      history.replaceState(null, "", "#" + id);
+      if (id === "z") {
+        if (!zCode) baueZufall(zieheCode());
+        history.replaceState(null, "", "#z-" + zCode);
+      } else history.replaceState(null, "", "#" + id);
       zeige(id, false);
     });
   });
   function ausHash() {
     var h = location.hash.replace("#", "");
-    if (/^[a-e]$/.test(h)) zeige(h, false);
+    var m = /^z(?:-([a-e]{10}))?$/.exec(h);
+    if (m) {
+      var c = m[1] || zCode || zieheCode();
+      if (c !== zCode) baueZufall(c);
+      if (!m[1]) history.replaceState(null, "", "#z-" + c);
+      zeige("z", false);
+    }
+    else if (/^[a-e]$/.test(h)) zeige(h, false);
     else if (/^[a-e]\d+$/.test(h) && document.getElementById(h)) { zeige(h[0], false); document.getElementById(h).scrollIntoView(); }
     else zeige("a", false);
   }
