@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="assets/style.css">
 <style>
 .gruppen-tabs { display: flex; gap: 8px; margin: 1.4em 0 .6em; flex-wrap: wrap; }
-.gruppen-tab { flex: 1 1 180px; padding: 10px 14px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-weight: 650; cursor: pointer; text-align: left; }
+.gruppen-tab { flex: 1 1 120px; padding: 10px 14px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-weight: 650; cursor: pointer; text-align: left; }
 .gruppen-tab small { display: block; font-weight: 400; color: var(--muted); font-size: .8rem; }
 .gruppen-tab[aria-selected="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .gruppen-tab:hover { border-color: var(--accent); }
@@ -40,15 +40,17 @@
 .diagramm .pfeil { stroke: var(--accent); stroke-width: 1.5; fill: none; }
 .diagramm .pfeilspitze { fill: var(--accent); }
 .diagramm .rueck { stroke: var(--muted); stroke-dasharray: 5 4; }
+.abb-reihe.drei { grid-template-columns: repeat(3, 1fr); }
+.abb-reihe.drei img { aspect-ratio: 1; object-fit: contain; background: var(--surface-2); }
 @media (max-width: 560px) { .abb-reihe { grid-template-columns: repeat(2, 1fr); } .punkte td, .punkte th { padding: 4px 6px; } }
 </style>
 </head>
 <body data-page="alt" data-root="">
 <div class="page single">
 <main>
-<div class="kicker">17.12.2026 · zwei Varianten</div>
+<div class="kicker">17.12.2026 · fünf Varianten</div>
 <h1>Altprüfung</h1>
-<p class="lead">Schriftliche Prüfung vom 17.12.2026 in zwei Varianten. Gruppe A ist aus dem Gedächtnisprotokoll nachgestellt. Gruppe B ist eine selbst erstellte Übungsvariante im selben Aufbau. Es gab keine Berechnungen.</p>
+<p class="lead">Schriftliche Prüfung vom 17.12.2026. Gruppe A ist aus dem Gedächtnisprotokoll nachgestellt. Die Gruppen B bis E sind selbst erstellte Übungsvarianten im selben Aufbau. Zusammen decken sie alle acht Kapitel ab. Es gab keine Berechnungen.</p>
 
 <div class="box hinweis">
 <div class="box-title">Rahmen der Prüfung</div>
@@ -64,6 +66,9 @@
 <div class="gruppen-tabs no-print" role="tablist" aria-label="Prüfungsvariante">
 <button type="button" role="tab" class="gruppen-tab" data-g="a" aria-selected="true">Gruppe A <small>Gedächtnisprotokoll</small></button>
 <button type="button" role="tab" class="gruppen-tab" data-g="b" aria-selected="false">Gruppe B <small>Übungsvariante</small></button>
+<button type="button" role="tab" class="gruppen-tab" data-g="c" aria-selected="false">Gruppe C <small>Übungsvariante</small></button>
+<button type="button" role="tab" class="gruppen-tab" data-g="d" aria-selected="false">Gruppe D <small>Übungsvariante</small></button>
+<button type="button" role="tab" class="gruppen-tab" data-g="e" aria-selected="false">Gruppe E <small>Übungsvariante</small></button>
 </div>
 <p class="no-print"><button class="btn" type="button" id="alleLoesungen">Alle Lösungen zeigen</button></p>
 
@@ -829,7 +834,958 @@ $$L_p = \begin{bmatrix} -\frac{1}{Z} & 0 & \frac{x}{Z} & xy & -(1+x^2) & y \\[4p
 </section>
 </div>
 
-<p style="color: var(--muted); font-size: .85rem; margin-top: 2em;">Gruppe A ist aus dem Gedächtnisprotokoll der Prüfung vom 17.12.2026 nachgestellt. Gruppe B ist eine selbst erstellte Übungsvariante. Die Lösungen sind ausgearbeitet und nicht offiziell.</p>
+<div class="gruppe" id="gruppe-c" hidden>
+<div class="box eigen">
+<div class="box-title">Gruppe C ist eine Übungsvariante</div>
+<p>Selbst erstellt im Aufbau von Gruppe A mit denselben Kapiteln, derselben Punkteverteilung und denselben Aufgabentypen. Die Themen ergänzen Gruppe A und B. Keine Berechnungen.</p>
+</div>
+
+<div class="merk box">
+<div class="box-title">Themen im Überblick</div>
+<ol>
+<li>Bild als Matrix, Projektion und Kalibrierung</li>
+<li>Bayer-Filter und Demosaicing mit Bildern</li>
+<li>Schwellwerte im RGB-Raum, inRange und Grau</li>
+<li>PnP als Optimierungsproblem mit Levenberg-Marquardt</li>
+<li>Regression und Loss-Funktion</li>
+<li>Bildgradient, Differenzen und Sobel</li>
+<li>Von Features zu Deskriptoren, Objekterkennung</li>
+<li>Visual Servoing als Regelkreis</li>
+<li>MLP, CNN und Vision Transformer</li>
+<li>Multiple Choice zu Stereo, Medianfilter, RANSAC und Datensatzaufteilung</li>
+</ol>
+</div>
+
+<div class="tabelle-scroll"><table class="punkte">
+<thead><tr><th>Aufgabe</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th><th>Summe</th></tr></thead>
+<tbody><tr><th>Punkte</th><td>6</td><td>7</td><td>6</td><td>6</td><td>6</td><td>8</td><td>6</td><td>8</td><td>6</td><td>6</td><td>65</td></tr></tbody>
+</table></div>
+
+<!-- C1 -->
+<section class="aufgabe">
+<h2 id="c1">1 · Bild und Kameramodell</h2>
+
+<p class="teil"><strong>(a)</strong> <span class="pkt">3 Punkte</span> Wie wird ein Farbbild als Array beschrieben? Erklären Sie die Indizierung und nennen Sie die drei Bildtypen mit ihrem Wertebereich.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>$I \in \mathbb R^{H \times W \times C}$ mit Höhe $H$, Breite $W$ und Kanälen $C$ (RGB: 3, Grau: 1). $I[0, 0]$ liegt oben links. Zuerst kommt die Zeile $y$, dann die Spalte $x$, also $I[y, x]$.</p>
+<ul>
+<li><strong>Grauwertbild:</strong> $I[y, x] \in [0, 255]$, ein Helligkeitswert pro Pixel.</li>
+<li><strong>RGB-Bild:</strong> $I[y, x] = [R, G, B]$, drei Farbanteile pro Pixel.</li>
+<li><strong>Binärbild:</strong> $I[y, x] \in \{0, 1\}$, eine Maske, ob das Pixel zum Objekt gehört.</li>
+</ul>
+<p>OpenCV: <code>img = cv2.imread(...)</code> liefert ein NumPy-Array mit <code>img.shape = (H, W, C)</code>. Die Kanäle liegen in der Reihenfolge B, G, R.</p>
+</div>
+
+<p class="teil"><strong>(b)</strong> <span class="pkt">2 Punkte</span> Ein Punkt hat im Kamerasystem die Koordinaten $(X_c, Y_c, Z_c)$. Geben Sie an, wie daraus die Pixelkoordinaten $(u, v)$ entstehen, und erklären Sie die Rolle von $Z_c$.</p>
+<div class="reveal" data-label="Lösung zeigen">
+$$u = f_x \frac{X_c}{Z_c} + c_x, \qquad v = f_y \frac{Y_c}{Z_c} + c_y$$
+<p>Das folgt aus $\lambda\,(u\ \ v\ \ 1)^T = K\,(X_c\ \ Y_c\ \ Z_c)^T$ in homogenen Koordinaten. Man teilt durch die dritte Komponente $\lambda = Z_c$. Je weiter ein Punkt entfernt ist, desto näher rückt er zur Bildmitte. Die Tiefe geht bei der Projektion verloren.</p>
+</div>
+
+<p class="teil"><strong>(c)</strong> <span class="pkt">1 Punkt</span> Wie bestimmt man $K$ und die Verzerrungskoeffizienten in der Praxis?</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>Durch Kamerakalibrierung. Man nimmt mehrere Bilder eines Schachbrettmusters mit bekannter Geometrie aus verschiedenen Lagen auf, findet die Ecken und schätzt daraus $K$ und die Verzerrung.</p>
+<p>OpenCV: <code>cv2.findChessboardCorners</code> und <code>cv2.calibrateCamera</code></p>
+</div>
+</section>
+
+<!-- C2 -->
+<section class="aufgabe">
+<h2 id="c2">2 · Bayer-Filter und Demosaicing</h2>
+<p>Links ist ein vergrößerter Ausschnitt eines Farbbildes. Die Bilder A, B, C zeigen denselben Ausschnitt in drei Stufen der Bildentstehung in einem Sensor mit Bayer-Filter (RGGB). Gezeigt werden das Ergebnis nach Demosaicing, die Messwerte des Sensors als Graubild und die Messwerte eingefärbt nach ihrer Filterfarbe.</p>
+<div class="abb-reihe">
+<figure><img src="altpruefung/c-bayer-original.png" alt="Ausschnitt Auge, Original" loading="lazy"><figcaption>Original</figcaption></figure>
+<figure><img src="altpruefung/c-bayer-a.png" alt="Ausschnitt, Bild A" loading="lazy"><figcaption>A</figcaption></figure>
+<figure><img src="altpruefung/c-bayer-b.png" alt="Ausschnitt, Bild B" loading="lazy"><figcaption>B</figcaption></figure>
+<figure><img src="altpruefung/c-bayer-c.png" alt="Ausschnitt, Bild C" loading="lazy"><figcaption>C</figcaption></figure>
+</div>
+
+<p class="teil"><strong>(a)</strong> <span class="pkt">3 Punkte</span> Ordnen Sie A, B, C zu und begründen Sie.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<ul>
+<li><strong>B = Messwerte als Graubild.</strong> Jedes Sensorpixel misst nur eine Helligkeit. Weil benachbarte Pixel hinter verschiedenen Filtern liegen, entsteht ein feines Schachbrettmuster.</li>
+<li><strong>C = Messwerte nach Filterfarbe eingefärbt.</strong> Jedes Pixel hat nur einen Kanal. Grün kommt doppelt so oft vor wie Rot und Blau.</li>
+<li><strong>A = Demosaicing.</strong> Die fehlenden Kanäle sind aus den Nachbarn interpoliert. Das Bild ähnelt dem Original, ist aber etwas weicher und hat an Kanten Farbsäume.</li>
+</ul>
+</div>
+
+<p class="teil"><strong>(b)</strong> <span class="pkt">3 Punkte</span> Wie ist der Bayer-Filter aufgebaut, warum enthält er mehr Grün, und was ist Demosaicing?</p>
+<div class="reveal" data-label="Lösung zeigen">
+<ul>
+<li>Schachbrettartiges Muster aus Farbfiltern vor den Sensorpixeln: Grün 50 %, Rot 25 %, Blau 25 %.</li>
+<li>Mehr Grün wegen der menschlichen Wahrnehmung. Das Auge hat mehr Grün-Rezeptoren und nimmt Helligkeit vor allem über Grün wahr. Mehr Grün ergibt eine höhere wahrgenommene Auflösung.</li>
+<li>Demosaicing: Jedes Pixel bekommt nur einen Farbwert. Die fehlenden Farben werden aus den Nachbarpixeln interpoliert.</li>
+</ul>
+<p>OpenCV: <code>cv2.cvtColor(roh, cv2.COLOR_BayerRG2BGR)</code></p>
+</div>
+
+<p class="teil"><strong>(c)</strong> <span class="pkt">1 Punkt</span> Nennen Sie zwei Konsequenzen des Demosaicing.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>Zwei aus: Farbwerte sind berechnet, nicht gemessen. Rauschen wird über Nachbarn verteilt. Artefakte an Kanten sind möglich. Die Rauschcharakteristik ist pro Kanal unterschiedlich.</p>
+</div>
+</section>
+
+<!-- C3 -->
+<section class="aufgabe">
+<h2 id="c3">3 · Schwellwerte</h2>
+<p>Gegeben ist folgender Code aus der Vorlesung:</p>
+<pre><code>b, g, r = cv2.split(img)
+_, mask_b = cv2.threshold(b, 128, 255, cv2.THRESH_BINARY)
+_, mask_g = cv2.threshold(g, 128, 255, cv2.THRESH_BINARY)
+_, mask_r = cv2.threshold(r, 128, 255, cv2.THRESH_BINARY)
+mask = cv2.bitwise_and(cv2.bitwise_and(mask_b, mask_g), mask_r)
+result = cv2.bitwise_and(img, img, mask=mask)</code></pre>
+
+<p class="teil"><strong>(a)</strong> <span class="pkt">3 Punkte</span> Erklären Sie den Code Zeile für Zeile. Welche Pixel bleiben im Ergebnis sichtbar?</p>
+<div class="reveal" data-label="Lösung zeigen">
+<ul>
+<li><code>split</code> zerlegt das Bild in die Kanäle. <code>imread</code> liefert die Reihenfolge B, G, R.</li>
+<li><code>threshold</code> mit <code>THRESH_BINARY</code> setzt pro Kanal Werte über 128 auf 255, alle anderen auf 0.</li>
+<li>Die <code>bitwise_and</code> verknüpfen die drei Masken. Nur Pixel, die in allen drei Kanälen über 128 liegen, bleiben 255.</li>
+<li>Die letzte Zeile behält das Originalbild dort, wo die Maske 255 ist. Sonst wird es schwarz.</li>
+</ul>
+<p>Sichtbar bleiben nur helle Pixel, also Weiß und Hellgrau.</p>
+</div>
+
+<p class="teil"><strong>(b)</strong> <span class="pkt">2 Punkte</span> Warum reicht ein einzelner Schwellwert oft nicht, und was leistet <code>cv2.inRange</code>?</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>Mit einem einzigen Schwellwert lässt sich nur »heller als« oder »dunkler als« trennen. Ein mittleres Grau lässt sich so nicht isolieren. <code>cv2.inRange(img, lower, upper)</code> prüft pro Kanal $\text{lower} \le \text{Pixel} \le \text{upper}$. Die Grenzen gehören dazu. Ergebnis ist eine binäre Maske mit 255 und 0.</p>
+</div>
+
+<p class="teil"><strong>(c)</strong> <span class="pkt">1 Punkt</span> Woran erkennt man einen grauen Pixel im RGB-Raum und im HSV-Raum?</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>Im RGB-Raum gilt $R \approx G \approx B$. Im HSV-Raum ist die Sättigung klein, $S \approx 0$. Über $V$ unterscheidet man Schwarz, Grau und Weiß.</p>
+</div>
+</section>
+
+<!-- C4 -->
+<section class="aufgabe">
+<h2 id="c4">4 · PnP als Optimierungsproblem</h2>
+
+<p class="teil"><strong>(a)</strong> <span class="pkt">3 Punkte</span> Was ist bei PnP gegeben, was gesucht? Formulieren Sie PnP als Optimierungsproblem und beschreiben Sie die Rechenkette.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>Gegeben sind 3D-Punkte des Objekts $P_i$, die zugehörigen 2D-Bildpunkte $p_i$ und die intrinsische Matrix $K$. Gesucht sind Rotation $R$ und Translation $t$.</p>
+$$\hat p_i = \pi(K, R, t, P_i), \qquad e_i = \lVert p_i - \hat p_i \rVert_2, \qquad \min_{R, t} \sum_i e_i^2$$
+<p>Rechenkette: $P_i \to P_i^c = R P_i + t \to \hat p_i$ durch Projektion $\to$ Vergleich mit dem gemessenen Punkt $p_i$.</p>
+</div>
+
+<p class="teil"><strong>(b)</strong> <span class="pkt">3 Punkte</span> Das Problem wird iterativ mit Levenberg-Marquardt gelöst: $(J^T J + \lambda I)\,\Delta\xi = J^T e$. Erklären Sie die drei Terme und den Ablauf einer Iteration.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<ul>
+<li>$J^T J$: lokale Krümmungsinformation.</li>
+<li>$J^T e$: Richtung der Fehlerreduktion.</li>
+<li>$\lambda$: Dämpfung zur Stabilisierung. Kleines $\lambda$ ergibt einen schnellen Gauß-Newton-Schritt, großes $\lambda$ einen kleinen, stabilen Schritt in Gradientenrichtung.</li>
+</ul>
+<p>Ablauf: 3D-Punkte mit der aktuellen Pose transformieren, ins Bild projizieren, Reprojektionsfehler berechnen, Jacobian berechnen, LM-Update bestimmen, Pose aktualisieren. Wiederholen, bis der Fehler kaum noch sinkt.</p>
+<p>OpenCV: <code>cv2.solvePnP(..., flags=cv2.SOLVEPNP_ITERATIVE)</code>, <code>cv2.solvePnPRefineLM</code></p>
+</div>
+</section>
+
+<!-- C5 -->
+<section class="aufgabe">
+<h2 id="c5">5 · Regression und Loss</h2>
+<p class="teil"><span class="pkt">6 Punkte</span> Unterscheiden Sie Klassifizierung und Regression. Erklären Sie die lineare Regression mit Residuum und Mean Squared Error. Warum wird der Fehler quadriert, und wie werden die Parameter gefunden?</p>
+<div class="reveal" data-label="Lösung zeigen">
+<ul>
+<li><strong>Klassifizierung</strong> sagt eine diskrete Variable voraus (Hund oder Katze). <strong>Regression</strong> sagt eine kontinuierliche Variable voraus (Hauspreis).</li>
+<li>Lineare Regression: $\hat y = w x + b$. $w$ ist die Steigung, $b$ der Achsenabschnitt.</li>
+<li>Residuum: Fehler für einen Datenpunkt, $y - \hat y$.</li>
+<li>Mean Squared Error: $L = \frac1N \sum_i (y_i - \hat y_i)^2$ fasst alle Fehler in einen Wert zusammen.</li>
+<li>Quadrieren verhindert, dass sich positive und negative Fehler aufheben ($+20 - 20 = 0$, aber $400 + 400 = 800$). Große Abweichungen bekommen zusätzlich mehr Gewicht.</li>
+<li>Parameter finden: partielle Ableitung des Loss nach $w$ und $b$, Parameter in kleinen Schritten in Richtung des geringsten Fehlers ändern, Loss neu berechnen. Das ist Gradient Descent.</li>
+</ul>
+</div>
+</section>
+
+<!-- C6 -->
+<section class="aufgabe">
+<h2 id="c6">6 · Bildgradient und Sobel</h2>
+
+<p class="teil"><strong>(a)</strong> <span class="pkt">3 Punkte</span> Was ist eine Kante mathematisch? Nennen Sie die drei diskreten Differenzen von der Folie und welche typischerweise implementiert wird.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>Eine Kante ist ein Hell-Dunkel- oder Dunkel-Hell-Übergang. Gesucht ist der Gradient, also wie stark sich die Helligkeit ändert. Im Bild ist $\Delta x = 1$ Pixel.</p>
+<ul>
+<li>$f(x) - f(x-1)$</li>
+<li>$f(x) - f(x+1)$</li>
+<li>$f(x+1) - f(x-1)$, die Central Difference. Sie wird typischerweise implementiert, als Kernel wie beim Entrauschen.</li>
+</ul>
+</div>
+
+<p class="teil"><strong>(b)</strong> <span class="pkt">2 Punkte</span> Geben Sie den Gradienten, seinen Betrag und seine Richtung an.</p>
+<div class="reveal" data-label="Lösung zeigen">
+$$\nabla f = \begin{pmatrix} f'_x \\ f'_y \end{pmatrix}, \qquad |\nabla f| = \sqrt{(f'_x)^2 + (f'_y)^2}, \qquad \theta = \operatorname{atan2}(f'_x, f'_y)\ \text{(Folie)}$$
+<p>Der Betrag ist die Kantenstärke, $\theta$ die Kantenrichtung. Üblich ist $\operatorname{atan2}(f'_y, f'_x)$. Der Gradient steht senkrecht zur Kante und zeigt ins Helle.</p>
+<p>OpenCV: <code>cv2.Sobel(grau, cv2.CV_64F, 1, 0)</code>, <code>cv2.magnitude</code>, <code>cv2.phase</code></p>
+</div>
+
+<p class="teil"><strong>(c)</strong> <span class="pkt">1 Punkt</span> Warum muss das Gradientenbild zur Anzeige normalisiert werden?</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>Nach der Subtraktion entstehen negative Werte, das Ergebnis ist nicht mehr unsigned char. Mit $\frac{G - \min}{\max - \min} \cdot 255$ liegt es wieder zwischen 0 und 255. Grau bedeutet dann »kein Gradient«.</p>
+</div>
+
+<p class="teil"><strong>(d)</strong> <span class="pkt">2 Punkte</span> Vergleichen Sie das Ergebnis von Sobel und Canny.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>Sobel liefert ein Grauwertbild der Kantenstärke mit breiten, teils doppelten Konturen und ist rauschempfindlich. Canny glättet vorher, dünnt mit Non-Maximum Suppression auf 1 Pixel aus und bewertet mit zwei Schwellwerten. Das Ergebnis ist ein binäres Kantenbild mit dünnen, geschlossenen Kanten.</p>
+</div>
+</section>
+
+<!-- C7 -->
+<section class="aufgabe">
+<h2 id="c7">7 · Von Features zu Deskriptoren</h2>
+
+<p class="teil"><strong>(a)</strong> <span class="pkt">2 Punkte</span> Was ist der Unterschied zwischen einem Feature und einem Deskriptor? Warum ist ein kleines Fenster um die Ecke als Deskriptor ungeeignet?</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>Das Feature ist der gefundene Punkt, z. B. eine Ecke. Der Deskriptor ist die Beschreibung der Umgebung um das Feature, damit man es in einem anderen Bild wiederfindet. Ein einfaches Fenster dreht sich mit dem Bild mit und ist daher nicht rotationsinvariant.</p>
+</div>
+
+<p class="teil"><strong>(b)</strong> <span class="pkt">3 Punkte</span> Beschreiben Sie das Vorgehen zur Objekterkennung mit Features in drei Schritten und wie die Zuordnung funktioniert.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<ol>
+<li>Features am Objekt finden, z. B. mit Harris oder SIFT.</li>
+<li>Deskriptoren an diesen Stellen extrahieren.</li>
+<li>Deskriptoren im neuen Bild suchen.</li>
+</ol>
+<p>Zuordnung: Für jeden gelernten Deskriptor wird die euklidische Distanz zu jedem gefundenen Deskriptor berechnet. Die kürzeste Distanz ist der Match, optional nur unter einem Schwellwert.</p>
+<p>OpenCV: <code>sift.detectAndCompute</code>, <code>cv2.BFMatcher(cv2.NORM_L2).match</code>, <code>cv2.drawMatches</code></p>
+</div>
+
+<p class="teil"><strong>(c)</strong> <span class="pkt">1 Punkt</span> Harris-Ecken sind rotationsinvariant, aber nicht skalierungsinvariant. Warum?</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>Die Eigenwerte von $M$ bleiben bei Drehung gleich. Das Suchfenster hat aber eine feste Größe. Eine vergrößerte Ecke sieht im festen Fenster wie eine Kante aus. Abhilfe ist SIFT mit Bildpyramide.</p>
+</div>
+</section>
+
+<!-- C8 -->
+<section class="aufgabe">
+<h2 id="c8">8 · Visual Servoing als Regelkreis</h2>
+
+<p class="teil"><strong>(a)</strong> <span class="pkt">3 Punkte</span> Warum reicht eine einmalige Pose-Schätzung mit anschließender Bewegung nicht aus? Nennen Sie drei Gründe und die Grundidee von Visual Servoing.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>Drei aus: Kalibrierfehler, ungenaue Pose-Schätzung, Positioniergenauigkeit des Roboters, Modellabweichungen, Bewegung des Objekts, externe Störungen.</p>
+<p>Visual Servoing nutzt visuelle Information als Rückführung. Die Kamera ist ein Sensor im geschlossenen Regelkreis: messen, Fehler bestimmen, bewegen, erneut messen.</p>
+</div>
+
+<p class="teil"><strong>(b)</strong> <span class="pkt">3 Punkte</span> Ordnen Sie den Größen eines Standardregelkreises ihre Bedeutung bei Visual Servoing zu.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<ul>
+<li>Führungsgröße: gewünschter visueller Zustand $s^*$</li>
+<li>Regelgröße: aktueller visueller Zustand $s(t)$</li>
+<li>Regelfehler: $e(t) = s(t) - s^*$</li>
+<li>Stellgröße: Kamerageschwindigkeit $v_c$</li>
+<li>Strecke: Roboter + Kamera + Szene</li>
+<li>Rückführung: Kamerabild mit Merkmalsextraktion</li>
+</ul>
+</div>
+
+<p class="teil"><strong>(c)</strong> <span class="pkt">2 Punkte</span> Nennen Sie vier mögliche visuelle Merkmale $s$.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>Vier aus: Bildpunkte $s = (x_1\ y_1\ x_2\ y_2 \dots)^T$, Linien, Konturen oder Flächen, Objektpose, Bildintensitäten, gelernte visuelle Features.</p>
+</div>
+</section>
+
+<!-- C9 -->
+<section class="aufgabe">
+<h2 id="c9">9 · MLP, CNN und ViT</h2>
+<p class="teil"><span class="pkt">6 Punkte</span> Warum ist ein MLP für Bilder schlecht geeignet? Erklären Sie, wie ein CNN und wie ein Vision Transformer ein Bild verarbeiten, und nennen Sie je eine Stärke und eine Schwäche des CNN.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<ul>
+<li><strong>MLP:</strong> Das Bild muss zu einem langen Vektor geflattet werden. Die räumliche Nachbarschaft geht verloren, und die Zahl der Gewichte wird riesig. Probleme laut Folie sind limitierte Skalierbarkeit, die Lokalität der Daten und die Informationserhaltung.</li>
+<li><strong>CNN:</strong> gelernte Filter (Kernels) mit lokalen rezeptiven Feldern und geteilten Gewichten. Convolution, ReLU und Pooling machen das Bild schrittweise kleiner und tiefer. Am Ende sagt ein voll vernetztes MLP voraus.
+<br>Stärke: lokale Muster wie Kanten und Texturen. Schwäche: Ein Kernel sieht pro Schicht nur eine lokale Region. Globaler Kontext entsteht erst über viele Schichten.</li>
+<li><strong>ViT:</strong> Das Bild wird in nicht überlappende Patches zerschnitten, z. B. 16 × 16. Jeder Patch wird geflattet und linear projiziert, dazu kommen Positional Embeddings und ein CLS-Token. Der Transformer-Encoder setzt mit Attention alle Tokens in einer Schicht zueinander in Beziehung. Der CLS-Token liefert die globale Beschreibung, z. B. zur Klassifizierung.</li>
+</ul>
+</div>
+</section>
+
+<!-- C10 -->
+<section class="aufgabe">
+<h2 id="c10">10 · Multiple Choice</h2>
+<p class="teil"><span class="pkt">6 Punkte, je Teil 1,5 Punkte</span> Kreuzen Sie alle richtigen Aussagen an.</p>
+
+<div class="mc-block">
+<h3>(a) Stereo und Tiefe</h3>
+<ul class="mc">
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">Eine große Disparität bedeutet ein nahes Objekt.</span></label></li>
+<li data-ok="0"><label><input type="checkbox"> <span class="aussage">Die Tiefe ist proportional zur Disparität.</span></label></li>
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">Für die Tiefenberechnung braucht man die Brennweite und den Abstand der beiden Kameras.</span></label></li>
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">Die Messung wird mit zunehmender Entfernung ungenauer.</span></label></li>
+</ul>
+<p class="no-print"><button class="btn small mc-check" type="button">Auswerten</button></p>
+<div class="mc-erkl" hidden><p>$Z = fB/d$. Die Tiefe ist also umgekehrt proportional zur Disparität. Weil $Z \sim 1/d$, wirkt ein Pixel Fehler in der Ferne viel stärker. OpenCV: <code>cv2.StereoBM_create</code>.</p></div>
+</div>
+
+<div class="mc-block">
+<h3>(b) Medianfilter</h3>
+<ul class="mc">
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">Der Medianfilter entfernt Salt-and-Pepper-Rauschen.</span></label></li>
+<li data-ok="0"><label><input type="checkbox"> <span class="aussage">Der Medianfilter ist ein Kernel mit festen Gewichten.</span></label></li>
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">Kanten bleiben beim Medianfilter scharf.</span></label></li>
+<li data-ok="0"><label><input type="checkbox"> <span class="aussage">Der Medianfilter berechnet den Mittelwert aller Werte im Fenster.</span></label></li>
+</ul>
+<p class="no-print"><button class="btn small mc-check" type="button">Auswerten</button></p>
+<div class="mc-erkl" hidden><p>Der Median sortiert die Werte im Fenster und nimmt den mittleren. Er ist kein gewichteter Kernel. OpenCV: <code>cv2.medianBlur</code>.</p></div>
+</div>
+
+<div class="mc-block">
+<h3>(c) RANSAC</h3>
+<ul class="mc">
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">RANSAC bildet Hypothesen aus zufälligen kleinen Stichproben.</span></label></li>
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">Ein Punkt ist Inlier, wenn sein Reprojektionsfehler unter einer Schwelle liegt.</span></label></li>
+<li data-ok="0"><label><input type="checkbox"> <span class="aussage">RANSAC wählt die Hypothese mit dem kleinsten Fehler über alle Punkte inklusive Outlier.</span></label></li>
+<li data-ok="0"><label><input type="checkbox"> <span class="aussage">RANSAC erzeugt zusätzliche richtige Matches, wenn zu wenige vorhanden sind.</span></label></li>
+</ul>
+<p class="no-print"><button class="btn small mc-check" type="button">Auswerten</button></p>
+<div class="mc-erkl" hidden><p>Gewählt wird die Hypothese mit den meisten Inliern, also dem größten Konsens. RANSAC kann Outlier nur aussortieren, keine Inlier erzeugen.</p></div>
+</div>
+
+<div class="mc-block">
+<h3>(d) Aufteilung des Datensatzes</h3>
+<ul class="mc">
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">Mit dem Trainingsset werden die Parameter, z. B. Gewichte $W$ und Bias $b$, angepasst.</span></label></li>
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">Mit dem Validierungsset werden Hyperparameter gewählt.</span></label></li>
+<li data-ok="0"><label><input type="checkbox"> <span class="aussage">Das Testset darf auch zum Training verwendet werden.</span></label></li>
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">Overfitting zeigt sich daran, dass der Loss im Training niedrig ist, die Voraussagen außerhalb aber falsch sind.</span></label></li>
+</ul>
+<p class="no-print"><button class="btn small mc-check" type="button">Auswerten</button></p>
+<div class="mc-erkl" hidden><p>Das Testset ist unabhängig von Training und Validierung und prüft die Generalisierung auf ungesehenen Daten. In der Literatur sind Validierungs- und Testset oft umgekehrt benannt.</p></div>
+</div>
+</section>
+</div>
+
+<div class="gruppe" id="gruppe-d" hidden>
+<div class="box eigen">
+<div class="box-title">Gruppe D ist eine Übungsvariante</div>
+<p>Selbst erstellt im Aufbau von Gruppe A mit denselben Kapiteln, derselben Punkteverteilung und denselben Aufgabentypen. Die Themen ergänzen Gruppe A bis C. Keine Berechnungen.</p>
+</div>
+
+<div class="merk box">
+<div class="box-title">Themen im Überblick</div>
+<ol>
+<li>Tiefenkarte, strukturiertes Licht und Time-of-Flight</li>
+<li>JPEG-Kompression mit Bildern</li>
+<li>Kernel, Faltung und lokale Nachbarschaft</li>
+<li>Gelernte Pose Estimation</li>
+<li>PCA</li>
+<li>Template Matching mit Fehlerkarte</li>
+<li>Herleitung der Harris-Matrix</li>
+<li>Position-Based Visual Servoing</li>
+<li>MLP, Aktivierung und Gradient Descent</li>
+<li>Multiple Choice zu HSV, Canny, ICP und CLIP</li>
+</ol>
+</div>
+
+<div class="tabelle-scroll"><table class="punkte">
+<thead><tr><th>Aufgabe</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th><th>Summe</th></tr></thead>
+<tbody><tr><th>Punkte</th><td>6</td><td>7</td><td>6</td><td>6</td><td>6</td><td>8</td><td>6</td><td>8</td><td>6</td><td>6</td><td>65</td></tr></tbody>
+</table></div>
+
+<!-- D1 -->
+<section class="aufgabe">
+<h2 id="d1">1 · Tiefe</h2>
+
+<p class="teil"><strong>(a)</strong> <span class="pkt">4 Punkte</span> Vergleichen Sie strukturiertes Licht und Time-of-Flight nach Prinzip und typischen Eigenschaften.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<ul>
+<li><strong>Strukturiertes Licht:</strong> Ein Projektor wirft ein bekanntes Muster auf die Szene. Die Kamera erfasst die Verformung des Musters. Die Tiefe wird per Triangulation bestimmt. Gute Genauigkeit im Nahbereich, abhängig von Oberflächen und Umgebungslicht, häufig in Innenräumen.</li>
+<li><strong>Time-of-Flight:</strong> Der Sensor sendet moduliertes oder gepulstes Licht aus und empfängt die Reflexion. Die Entfernung folgt aus Laufzeit oder Phasenverschiebung. Direkte Tiefenmessung pro Pixel, funktioniert auch bei strukturarmen Flächen, störanfällig gegenüber Fremdlicht und Reflexionen.</li>
+</ul>
+</div>
+
+<p class="teil"><strong>(b)</strong> <span class="pkt">2 Punkte</span> Nennen Sie vier Eigenschaften einer Tiefenkarte.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<ul>
+<li>keine Farbinformation</li>
+<li>unabhängig von Beleuchtung</li>
+<li>rauscharm im Nahbereich</li>
+<li>Löcher an Kanten und Reflexionen</li>
+</ul>
+<p>Dargestellt wird sie als Grauwert oder Farbe, nahe hell bzw. gelb, fern dunkel bzw. blau, meist mit 16 Bit.</p>
+</div>
+</section>
+
+<!-- D2 -->
+<section class="aufgabe">
+<h2 id="d2">2 · JPEG-Kompression</h2>
+<p>Links ist ein vergrößerter Ausschnitt des verlustfrei gespeicherten Bildes. A, B, C zeigen denselben Ausschnitt nach JPEG-Kompression mit drei verschiedenen Qualitätsstufen.</p>
+<div class="abb-reihe">
+<figure><img src="altpruefung/d-jpeg-original.png" alt="Ausschnitt verlustfrei" loading="lazy"><figcaption>Original</figcaption></figure>
+<figure><img src="altpruefung/d-jpeg-a.png" alt="JPEG, Bild A" loading="lazy"><figcaption>A</figcaption></figure>
+<figure><img src="altpruefung/d-jpeg-b.png" alt="JPEG, Bild B" loading="lazy"><figcaption>B</figcaption></figure>
+<figure><img src="altpruefung/d-jpeg-c.png" alt="JPEG, Bild C" loading="lazy"><figcaption>C</figcaption></figure>
+</div>
+
+<p class="teil"><strong>(a)</strong> <span class="pkt">3 Punkte</span> Ordnen Sie A, B, C nach der Stärke der Kompression und beschreiben Sie die sichtbaren Artefakte.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<ul>
+<li><strong>C = schwache Kompression</strong> (hohe Qualität). Kaum vom Original zu unterscheiden.</li>
+<li><strong>A = mittlere Kompression.</strong> Leichte Blockgrenzen, Farbflecken und Unruhe an Kanten wie Augen und Hutrand.</li>
+<li><strong>B = starke Kompression.</strong> Deutliche 8 × 8-Blöcke, Details verschwinden, Farben werden flächig und verschoben.</li>
+</ul>
+<p>Zur Einordnung: Das Gesamtbild hat verlustfrei als PNG rund 100 kB, als JPEG etwa 17 kB (C), 5 kB (A) und 2 kB (B).</p>
+</div>
+
+<p class="teil"><strong>(b)</strong> <span class="pkt">3 Punkte</span> Warum funktioniert verlustbehaftete Kompression? Nennen Sie die fünf groben Schritte von JPEG.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>Das Auge ist für Helligkeit deutlich empfindlicher als für Farbe. Die Helligkeit (Luminanz) wird genauer gespeichert, die Farbe (Chrominanz) stärker reduziert. Feinheiten, die man nicht wahrnimmt, werden verworfen.</p>
+<ol>
+<li>Bild in Blöcke zerlegen</li>
+<li>Frequenztransformation (DCT)</li>
+<li>Quantisierung, hohe Frequenzen stärker</li>
+<li>Chroma-Subsampling</li>
+<li>Entropie-Codierung</li>
+</ol>
+</div>
+
+<p class="teil"><strong>(c)</strong> <span class="pkt">1 Punkt</span> Welches Format empfiehlt die Folie für Masken und Debug-Bilder, und warum ist starke Kompression für die Bildverarbeitung problematisch?</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>PNG, weil es verlustfrei ist. Kompressionsartefakte an Kanten und Farbverschiebungen stören Thresholding und Kantendetektion.</p>
+<p>OpenCV: <code>cv2.imwrite("maske.png", mask)</code> bzw. <code>cv2.imwrite("bild.jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 90])</code></p>
+</div>
+</section>
+
+<!-- D3 -->
+<section class="aufgabe">
+<h2 id="d3">3 · Kernel und Faltung</h2>
+
+<p class="teil"><strong>(a)</strong> <span class="pkt">2 Punkte</span> Ein einzelnes Pixel ist nur eine Zahl. Welche drei Fragen an die lokale Nachbarschaft nennt die Folie, und worauf weist die Antwort jeweils hin?</p>
+<div class="reveal" data-label="Lösung zeigen">
+<ul>
+<li>Ist die Umgebung ähnlich? → Region</li>
+<li>Ändert sich die Umgebung stark? → Kante</li>
+<li>Gibt es eine Richtung? → Textur bzw. Linie</li>
+</ul>
+</div>
+
+<p class="teil"><strong>(b)</strong> <span class="pkt">3 Punkte</span> Was ist ein Kernel? Erklären Sie den Unterschied zwischen Faltung und Korrelation und für welche Kernels er eine Rolle spielt.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>Ein Kernel ist eine kleine Gewichtsmatrix, die pixelweise über das Bild geschoben wird. An jeder Position wird die gewichtete Summe aus Bildintensitäten und Kernelgewichten berechnet.</p>
+<ul>
+<li><strong>Faltung:</strong> Der Kernel wird um 180° gedreht, so wie in der Formel der Folie ($a$ wird mit 9 multipliziert, $i$ mit 1).</li>
+<li><strong>Korrelation:</strong> ohne Drehung. So rechnet <code>cv2.filter2D</code>.</li>
+<li>Bei symmetrischen Kernels wie Box, Gauß und Schärfen ist das Ergebnis gleich. Beim Sobel-Kernel kehrt sich das Vorzeichen um.</li>
+</ul>
+</div>
+
+<p class="teil"><strong>(c)</strong> <span class="pkt">1 Punkt</span> Was passiert am Bildrand?</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>Am Rand fehlen Nachbarn. Man lässt den Rand weg oder ergänzt ihn. OpenCV spiegelt standardmäßig (<code>cv2.BORDER_REFLECT_101</code>).</p>
+</div>
+</section>
+
+<!-- D4 -->
+<section class="aufgabe">
+<h2 id="d4">4 · Gelernte Pose Estimation</h2>
+
+<p class="teil"><strong>(a)</strong> <span class="pkt">3 Punkte</span> Welche Teile der klassischen Pipeline können gelernt werden? Erklären Sie das Prinzip Render-and-Compare.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>Gelernt werden können Merkmale und Deskriptoren, 2D-3D-Korrespondenzen, die direkte Vorhersage von Rotation und Translation, die Erzeugung und Bewertung mehrerer Pose-Hypothesen und die Verfeinerung einer initialen Pose.</p>
+<p>Render-and-Compare: Aus dem CAD-Modell und einer Pose-Hypothese wird eine synthetische Ansicht gerendert. Diese wird mit dem realen Kamerabild verglichen. Ein gelerntes Modell schätzt, wie die Pose verbessert werden muss. Beispiele sind MegaPose und FoundationPose.</p>
+</div>
+
+<p class="teil"><strong>(b)</strong> <span class="pkt">3 Punkte</span> Vergleichen Sie Instanz-Level und Category-Level Pose Estimation.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<ul>
+<li><strong>Instanz-Level:</strong> konkretes, bekanntes Objekt, CAD-Modell häufig notwendig, generalisiert auf neue Posen desselben Objekts. Beispiel: bekanntes Werkstück greifen. Oft genauer.</li>
+<li><strong>Category-Level:</strong> ganze Objektkategorie, CAD-Modell meist nicht exakt nötig, generalisiert auf neue Instanzen der Kategorie. Beispiel: unbekannte Tasse greifen. Flexibler. Geschätzt werden Pose und oft auch Größe, z. B. über einen kanonischen Objektraum (NOCS).</li>
+</ul>
+</div>
+</section>
+
+<!-- D5 -->
+<section class="aufgabe">
+<h2 id="d5">5 · PCA</h2>
+<p class="teil"><span class="pkt">6 Punkte</span> Erklären Sie die Principal Component Analysis: Ziel, Vorgehen und wie die Hauptkomponenten bestimmt werden. Wie erfolgt die Dimensionsreduktion, und nennen Sie eine Anwendung.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<ul>
+<li><strong>Ziel:</strong> lineare Projektion in einen niedrigdimensionalen Raum mit minimalem quadratischem Projektionsfehler. Das Ergebnis ist dekorreliert. PCA ist Unsupervised Learning.</li>
+<li><strong>Zentrieren:</strong> $\tilde x_n = x_n - \mu$.</li>
+<li><strong>Kovarianzmatrix:</strong> $\Sigma = \frac1N \sum_n \tilde x_n \tilde x_n^T$.</li>
+<li><strong>Hauptkomponenten:</strong> Richtungen maximaler Varianz. Aus $\max_{\lVert u \rVert = 1} u^T \Sigma u$ folgt das Eigenwertproblem $\Sigma u_j = \lambda_j u_j$. Der Eigenwert $\lambda_j$ ist die Varianz entlang $u_j$.</li>
+<li><strong>Reduktion:</strong> Eigenvektoren nach absteigendem Eigenwert sortieren, die ersten $d$ bilden $W$. Dann $z = W^T (x - \mu)$. Richtungen mit kleiner Varianz werden verworfen.</li>
+<li><strong>Anwendung:</strong> Die Folie projiziert DINOv3-Merkmale von 384 auf 3 Dimensionen und zeigt sie als RGB. Gleiche Farbe bedeutet ähnliche Semantik.</li>
+</ul>
+<p>OpenCV: <code>cv2.PCACompute2(daten, mean=None)</code></p>
+</div>
+</section>
+
+<!-- D6 -->
+<section class="aufgabe">
+<h2 id="d6">6 · Template Matching</h2>
+<p>Im Sudoku-Bild (links) wurde die Ziffer in der Mitte als Template ausgeschnitten. Rechts ist der quadratische Fehler $r(x, y)$ für jede Position aufgetragen, hell bedeutet einen kleinen Fehler.</p>
+<div class="abb-reihe drei">
+<figure><img src="altpruefung/d-tm-bild.jpg" alt="Sudoku-Bild" loading="lazy"><figcaption>Bild</figcaption></figure>
+<figure><img src="altpruefung/d-tm-template.png" alt="Template, Ziffer 9" loading="lazy"><figcaption>Template</figcaption></figure>
+<figure><img src="altpruefung/d-tm-karte.jpg" alt="Fehlerkarte r(x, y)" loading="lazy"><figcaption>Fehlerkarte</figcaption></figure>
+</div>
+
+<p class="teil"><strong>(a)</strong> <span class="pkt">3 Punkte</span> Was ist Template Matching? Geben Sie die Fehlerformel an und erklären Sie ihre Größen.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>Brute-Force-Alternative zu merkmalsbasierten Methoden. Ein Beispielbild des Objekts wird als Schablone ausgeschnitten und an jeder möglichen Position im neuen Bild verglichen.</p>
+$$r(x, y) = \sum_{x', y'} \big(T(x', y') - I(x + x',\ y + y')\big)^2$$
+<ul>
+<li>$T$ Template, viel kleiner als das Bild $I$</li>
+<li>$r(x, y)$ Fehler, wenn das Template an Position $(x, y)$ liegt</li>
+<li>Gesucht ist das Minimum von $r$, dort ist der beste Match.</li>
+</ul>
+<p>OpenCV: <code>r = cv2.matchTemplate(bild, template, cv2.TM_SQDIFF)</code> und <code>cv2.minMaxLoc(r)</code></p>
+</div>
+
+<p class="teil"><strong>(b)</strong> <span class="pkt">2 Punkte</span> Deuten Sie die Fehlerkarte. Wo liegt der beste Treffer, und warum gibt es weitere helle Stellen?</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>Der hellste Punkt liegt rechts der Mitte bei der ausgeschnittenen 9. Dort ist der Fehler null. Weitere helle Stellen liegen bei ähnlichen Ziffern, vor allem bei der zweiten 9 oben rechts und bei Ziffern mit runder Form. Der Fehler ist dort klein, aber nicht null.</p>
+</div>
+
+<p class="teil"><strong>(c)</strong> <span class="pkt">3 Punkte</span> Warum reicht Template Matching nicht aus? Nennen Sie drei Gründe.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<ul>
+<li>Es gibt immer ein Minimum, auch wenn das Objekt fehlt.</li>
+<li>Rotation und Translation der Kamera sind kritisch.</li>
+<li>Eine Momentaufnahme des Objekts ist zu wenig.</li>
+</ul>
+<p>Folgerung: Man braucht Merkmale wie Ecken und Deskriptoren.</p>
+</div>
+</section>
+
+<!-- D7 -->
+<section class="aufgabe">
+<h2 id="d7">7 · Herleitung der Harris-Matrix</h2>
+
+<p class="teil"><strong>(a)</strong> <span class="pkt">4 Punkte</span> Leiten Sie die Matrix $M$ des Harris-Detektors aus der Änderung im verschobenen Fenster her.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<ol>
+<li>Änderung im Patch als Summe der quadrierten Differenzen:
+$$f(\Delta x, \Delta y) = \sum_{x', y' \in W} \big(I(x', y') - I(\Delta x + x',\ \Delta y + y')\big)^2$$</li>
+<li>Taylorreihe 1. Ordnung: $I(\Delta x + x', \Delta y + y') \approx I(x', y') + I_x \Delta x + I_y \Delta y$.</li>
+<li>Einsetzen, $I(x', y')$ hebt sich weg: $f \approx \sum (I_x \Delta x + I_y \Delta y)^2$.</li>
+<li>Ausmultiplizieren und in Matrixform schreiben:
+$$f \approx \begin{pmatrix} \Delta x & \Delta y \end{pmatrix} M \begin{pmatrix} \Delta x \\ \Delta y \end{pmatrix}, \qquad M = \begin{bmatrix} \sum I_x^2 & \sum I_x I_y \\ \sum I_x I_y & \sum I_y^2 \end{bmatrix}$$</li>
+</ol>
+</div>
+
+<p class="teil"><strong>(b)</strong> <span class="pkt">2 Punkte</span> Geben Sie die Harris-Antwort $R$ an. Wie unterscheiden sich Folie und Literatur?</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>Folie: $R = \lambda_1 \lambda_2 - k(\lambda_1 - \lambda_2)^2$. Literatur und OpenCV: $R = \det M - k(\operatorname{spur} M)^2 = \lambda_1\lambda_2 - k(\lambda_1 + \lambda_2)^2$ mit $k \approx 0{,}04$ bis $0{,}06$. Die Literaturform braucht keine Eigenwertzerlegung. $R$ groß und positiv bedeutet Ecke, negativ Kante, $|R|$ klein Fläche.</p>
+<p>OpenCV: <code>cv2.cornerHarris(grau, blockSize=2, ksize=3, k=0.04)</code></p>
+</div>
+</section>
+
+<!-- D8 -->
+<section class="aufgabe">
+<h2 id="d8">8 · Position-Based Visual Servoing</h2>
+
+<p class="teil"><strong>(a)</strong> <span class="pkt">3 Punkte</span> Wie ist der Regelfehler bei PBVS definiert, und wie lautet das Regelgesetz?</p>
+<div class="reveal" data-label="Lösung zeigen">
+$$e_p = \begin{pmatrix} {}^{c^*} t_c \\ \theta u \end{pmatrix}, \qquad \dot e_p = L_p\, v_c, \qquad v_c = -\lambda\, L_p^{-1}\, e_p$$
+<ul>
+<li>${}^{c^*} t_c$ Translation der aktuellen Kamera im System der Sollkamera</li>
+<li>$\theta u$ Rotationsfehler als Achse-Winkel</li>
+<li>$L_p$ ist hier $6 \times 6$ und quadratisch. Deshalb steht die echte Inverse statt der Pseudoinversen.</li>
+</ul>
+</div>
+
+<p class="teil"><strong>(b)</strong> <span class="pkt">3 Punkte</span> Was wird für PBVS benötigt, und wie verläuft die Trajektorie?</p>
+<div class="reveal" data-label="Lösung zeigen">
+<ul>
+<li>Benötigt: Pose-Schätzung (z. B. PnP mit RANSAC), bekannte 3D-Punkte bzw. 3D-Modell, eine gut kalibrierte Kamera.</li>
+<li>Translation und Rotation sind weitgehend entkoppelt.</li>
+<li>Bei idealer Pose-Schätzung fährt der Kameraursprung auf einer geraden Linie zum Ziel.</li>
+<li>Die Bildmerkmale werden nicht direkt kontrolliert und können das Sichtfeld verlassen.</li>
+</ul>
+</div>
+
+<p class="teil"><strong>(c)</strong> <span class="pkt">2 Punkte</span> Wann ist PBVS, wann IBVS vorzuziehen?</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>PBVS, wenn die relative Pose zuverlässig geschätzt werden kann und eine kontrollierte Bewegung im 3D-Raum wichtig ist. IBVS, wenn zuverlässige Bildmerkmale bzw. Korrespondenzen zum Zielbild verfügbar sind, die Kalibrierung ungenau ist oder das Objekt sicher im Bild bleiben muss.</p>
+</div>
+</section>
+
+<!-- D9 -->
+<section class="aufgabe">
+<h2 id="d9">9 · MLP und Gradient Descent</h2>
+<p class="teil"><span class="pkt">6 Punkte</span> Wie ist ein Multi-Layer Perceptron aufgebaut? Warum kann es ohne Aktivierungsfunktion nur lineare Funktionen darstellen? Geben Sie die Update-Regel von Gradient Descent an und erklären Sie die Rolle der Lernrate.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<ul>
+<li><strong>Aufbau:</strong> Eingabeschicht, versteckte Schicht(en), Ausgabeschicht. Jede Schicht ist eine lineare Transformation $W x + b$.</li>
+<li><strong>Nur linear:</strong> $W_2(W_1 x + b_1) + b_2 = W' x + b'$. Hintereinander geschaltete lineare Schichten ergeben wieder eine lineare Funktion.</li>
+<li><strong>Lösung:</strong> nichtlineare Aktivierung nach jeder Schicht, $h = \sigma(W x + b)$, z. B. ReLU $= \max(0, z)$ oder Tanh.</li>
+<li><strong>Gradient Descent:</strong> $\theta_{t+1} = \theta_t - \eta\, \nabla_\theta L(\theta_t)$. Partielle Ableitung des Loss nach jedem Parameter, Schritt gegen den Gradienten.</li>
+<li><strong>Lernrate $\eta$:</strong> zu klein, dann sehr langsam. Zu groß, dann springt der Schritt über das Minimum, der Pfad schwingt und kann divergieren.</li>
+<li>Bei tiefen Netzen sind nicht alle Parameter am Ausgang beobachtbar. Die Gradienten liefert Backpropagation.</li>
+</ul>
+</div>
+</section>
+
+<!-- D10 -->
+<section class="aufgabe">
+<h2 id="d10">10 · Multiple Choice</h2>
+<p class="teil"><span class="pkt">6 Punkte, je Teil 1,5 Punkte</span> Kreuzen Sie alle richtigen Aussagen an.</p>
+
+<div class="mc-block">
+<h3>(a) HSV</h3>
+<ul class="mc">
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">Im HSV-Kegel entspricht der Winkel dem Farbton.</span></label></li>
+<li data-ok="0"><label><input type="checkbox"> <span class="aussage">Wird das Licht schwächer, ändert sich vor allem der Farbton $H$.</span></label></li>
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">In OpenCV liegt $H$ bei 8-Bit-Bildern im Bereich 0 bis 179.</span></label></li>
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">HSV ist menschlich lesbar und nicht hardwarenah.</span></label></li>
+</ul>
+<p class="no-print"><button class="btn small mc-check" type="button">Auswerten</button></p>
+<div class="mc-erkl" hidden><p>Bei schwächerem Licht ändert sich vor allem $V$. $H$ und $S$ bleiben weitgehend gleich. OpenCV speichert $H/2$, damit der Wert in 8 Bit passt. OpenCV: <code>cv2.cvtColor(img, cv2.COLOR_BGR2HSV)</code>.</p></div>
+</div>
+
+<div class="mc-block">
+<h3>(b) Canny</h3>
+<ul class="mc">
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">Vor der Gradientenberechnung wird mit einem Gauß-Kernel geglättet.</span></label></li>
+<li data-ok="0"><label><input type="checkbox"> <span class="aussage">Canny verwendet einen einzigen Schwellwert.</span></label></li>
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">Die Non-Maximum Suppression dünnt Kanten auf 1 Pixel Breite aus.</span></label></li>
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">Ein Pixel zwischen minVal und maxVal bleibt nur, wenn es mit einer sicheren Kante verbunden ist.</span></label></li>
+</ul>
+<p class="no-print"><button class="btn small mc-check" type="button">Auswerten</button></p>
+<div class="mc-erkl" hidden><p>Canny nutzt zwei Schwellwerte, minVal und maxVal (Hysterese). OpenCV: <code>cv2.Canny(grau, minVal, maxVal)</code>.</p></div>
+</div>
+
+<div class="mc-block">
+<h3>(c) ICP</h3>
+<ul class="mc">
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">ICP sucht zu jedem Punkt den nächsten Nachbarn in der Zielwolke.</span></label></li>
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">Point-to-Plane misst den Fehler entlang der Normalen und konvergiert oft schneller.</span></label></li>
+<li data-ok="0"><label><input type="checkbox"> <span class="aussage">ICP findet unabhängig von der Startpose immer das globale Minimum.</span></label></li>
+<li data-ok="0"><label><input type="checkbox"> <span class="aussage">ICP benötigt 2D-3D-Korrespondenzen aus Feature Matching.</span></label></li>
+</ul>
+<p class="no-print"><button class="btn small mc-check" type="button">Auswerten</button></p>
+<div class="mc-erkl" hidden><p>ICP braucht eine gute Initialpose und kann sonst in ein falsches Minimum laufen. Es arbeitet mit 3D-Punktwolken und bestimmt die Korrespondenzen selbst über nächste Nachbarn.</p></div>
+</div>
+
+<div class="mc-block">
+<h3>(d) CLIP und VLA</h3>
+<ul class="mc">
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">CLIP projiziert Bild und Text in einen gemeinsamen Einbettungsraum.</span></label></li>
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">CLIP wird kontrastiv auf Bild-Text-Paaren trainiert.</span></label></li>
+<li data-ok="0"><label><input type="checkbox"> <span class="aussage">Ein VLM erzeugt bereits direkt Stellgrößen für den Roboter.</span></label></li>
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">Der Action Head eines VLA wird typischerweise durch Behaviour Cloning aus Demonstrationen gelernt.</span></label></li>
+</ul>
+<p class="no-print"><button class="btn small mc-check" type="button">Auswerten</button></p>
+<div class="mc-erkl" hidden><p>Dem VLM fehlt der Action Head. Erst das VLA erzeugt Stellgrößen. CLIP ermöglicht Zero-Shot-Klassifikation, indem das Bild mit Texten wie »A photo of a {object}« verglichen wird.</p></div>
+</div>
+</section>
+</div>
+
+<div class="gruppe" id="gruppe-e" hidden>
+<div class="box eigen">
+<div class="box-title">Gruppe E ist eine Übungsvariante</div>
+<p>Selbst erstellt im Aufbau von Gruppe A mit denselben Kapiteln, derselben Punkteverteilung und denselben Aufgabentypen. Gruppe E schließt die letzten Lücken aus A bis D. Keine Berechnungen.</p>
+</div>
+
+<div class="merk box">
+<div class="box-title">Themen im Überblick</div>
+<ol>
+<li>MVSR im Überblick: Teilgebiete, Merkmale, klassisch gegen Lernen</li>
+<li>Linsenverzerrung mit Gitterbildern</li>
+<li>Beleuchtung, RGB gegen HSV und Grenzen der Segmentierung</li>
+<li>Gütebewertung einer Pose und die 6D-Pose</li>
+<li>Domain Shift, Overfitting, Parameter und Hyperparameter</li>
+<li>Hough Circles in einer Greif-Pipeline</li>
+<li>Invarianzen von Harris, Shi-Tomasi und SIFT</li>
+<li>Gelernte Visual-Servoing-Methoden</li>
+<li>CLIP und Attention</li>
+<li>Multiple Choice zu OpenCV-Grundlagen, Sobel, Levenberg-Marquardt und ReLU</li>
+</ol>
+</div>
+
+<div class="tabelle-scroll"><table class="punkte">
+<thead><tr><th>Aufgabe</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th><th>Summe</th></tr></thead>
+<tbody><tr><th>Punkte</th><td>6</td><td>7</td><td>6</td><td>6</td><td>6</td><td>8</td><td>6</td><td>8</td><td>6</td><td>6</td><td>65</td></tr></tbody>
+</table></div>
+
+<!-- E1 -->
+<section class="aufgabe">
+<h2 id="e1">1 · MVSR im Überblick</h2>
+
+<p class="teil"><strong>(a)</strong> <span class="pkt">2 Punkte</span> Ein Objekt liegt auf einer Oberfläche und soll gegriffen werden. Nennen Sie die drei Teilgebiete, die dafür zusammenspielen.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<ul>
+<li>Lokalisierung eines Roboters</li>
+<li>Inverse Kinematik von Manipulatoren</li>
+<li>Computer Vision</li>
+</ul>
+</div>
+
+<p class="teil"><strong>(b)</strong> <span class="pkt">3 Punkte</span> Unterscheiden Sie klassische Verfahren, Machine Learning und Deep Learning danach, wer Merkmale und Entscheidungen festlegt.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<ul>
+<li><strong>Klassisch:</strong> Merkmale und Verarbeitungsschritte werden von uns entworfen. Schnell, interpretierbar, deterministisch.</li>
+<li><strong>Machine Learning:</strong> Ein Modell lernt Entscheidungen aus vorgegebenen Merkmalen.</li>
+<li><strong>Deep Learning:</strong> Das Modell lernt Merkmale und Verarbeitungsschritte direkt aus den Daten. Leistungsstark, aber rechenintensiv und datenhungrig.</li>
+</ul>
+</div>
+
+<p class="teil"><strong>(c)</strong> <span class="pkt">1 Punkt</span> Nennen Sie vier Arten von Merkmalen, die ein Objekt beschreiben.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>Vier aus: Kanten (starke Übergänge), Ecken (charakteristische Punkte), Konturen (Objektgrenzen), Regionen (ähnliche Pixel), Deskriptoren (lokale Bildbereiche).</p>
+</div>
+</section>
+
+<!-- E2 -->
+<section class="aufgabe">
+<h2 id="e2">2 · Linsenverzerrung</h2>
+<p>Links ist ein ideales Gitter. A, B, C zeigen dasselbe Gitter, aufgenommen durch drei Objektive mit unterschiedlicher Verzerrung.</p>
+<div class="abb-reihe">
+<figure><img src="altpruefung/e-gitter-original.png" alt="Ideales Gitter" loading="lazy"><figcaption>Ideal</figcaption></figure>
+<figure><img src="altpruefung/e-gitter-a.png" alt="Gitter, Bild A" loading="lazy"><figcaption>A</figcaption></figure>
+<figure><img src="altpruefung/e-gitter-b.png" alt="Gitter, Bild B" loading="lazy"><figcaption>B</figcaption></figure>
+<figure><img src="altpruefung/e-gitter-c.png" alt="Gitter, Bild C" loading="lazy"><figcaption>C</figcaption></figure>
+</div>
+
+<p class="teil"><strong>(a)</strong> <span class="pkt">3 Punkte</span> Ordnen Sie A, B, C den Verzerrungsarten zu und begründen Sie.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<ul>
+<li><strong>A = radial, kissenförmig (Pincushion).</strong> Gerade Linien biegen sich zur Mitte, die Ecken werden nach außen gezogen.</li>
+<li><strong>B = tangential.</strong> Das Gitter ist unsymmetrisch verzogen und wirkt schräg gekippt, weil die Linse nicht parallel zum Sensor sitzt.</li>
+<li><strong>C = radial, tonnenförmig (Barrel).</strong> Gerade Linien wölben sich nach außen, die Ecken wandern nach innen.</li>
+</ul>
+</div>
+
+<p class="teil"><strong>(b)</strong> <span class="pkt">3 Punkte</span> Beschreiben Sie das Modell der radialen Verzerrung. Woran erkennt man am Koeffizienten $k_1$, ob Tonne oder Kissen vorliegt?</p>
+<div class="reveal" data-label="Lösung zeigen">
+$$r^2 = x^2 + y^2, \qquad s = 1 + k_1 r^2 + k_2 r^4 + k_3 r^6, \qquad u = f_x\, x\, s + c_x, \qquad v = f_y\, y\, s + c_y$$
+<ul>
+<li>$x, y$ normierte Bildkoordinaten, $r$ Abstand von der Bildmitte.</li>
+<li>Die Verzerrung wächst mit dem Abstand vom Zentrum. In der Mitte ist sie null.</li>
+<li>$k_1 \lt 0$: Punkte rücken nach innen, tonnenförmig. $k_1 \gt 0$: Punkte rücken nach außen, kissenförmig.</li>
+<li>Tangentiale Verzerrung hat eigene Koeffizienten $p_1, p_2$ und entsteht durch Montagefehler.</li>
+</ul>
+</div>
+
+<p class="teil"><strong>(c)</strong> <span class="pkt">1 Punkt</span> Wie wird die Verzerrung in der Praxis korrigiert?</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>Koeffizienten durch Kalibrierung mit Schachbrett bestimmen, dann das Bild entzerren. OpenCV: <code>cv2.calibrateCamera</code> liefert <code>dist = (k1, k2, p1, p2, k3)</code>, <code>cv2.undistort(img, K, dist)</code> entzerrt.</p>
+</div>
+</section>
+
+<!-- E3 -->
+<section class="aufgabe">
+<h2 id="e3">3 · Beleuchtung und Grenzen der Segmentierung</h2>
+
+<p class="teil"><strong>(a)</strong> <span class="pkt">2 Punkte</span> Am FHTW-Logo funktioniert ein RGB-Threshold gut. Nennen Sie vier Gründe dafür.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>Vier aus: klar definierte Farben, gleichmäßige Flächen, keine Schatten, keine Reflexionen, keine Änderung der Beleuchtung.</p>
+</div>
+
+<p class="teil"><strong>(b)</strong> <span class="pkt">2 Punkte</span> Helles Blau $(R, G, B) = (20, 100, 200)$ und dunkleres Blau $(10, 50, 100)$ sind für uns dieselbe Farbe. Warum ist das für einen RGB-Threshold ein Problem, und wie verhalten sich die beiden Farben in HSV?</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>Im RGB-Raum sind Farbe und Helligkeit gekoppelt. Weniger Licht senkt alle drei Kanäle, die Werte fallen aus dem Bereich. In HSV haben beide denselben Farbton $H$ und dieselbe Sättigung $S$. Nur $V$ halbiert sich. Ein Bereich auf $H$ und $S$ findet beide.</p>
+</div>
+
+<p class="teil"><strong>(c)</strong> <span class="pkt">2 Punkte</span> Die klassische Pipeline funktioniert nur, weil wir viel wissen. Was wissen wir, und wann wird es schwierig? Nennen Sie je drei Punkte.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<ul>
+<li><strong>Wir wissen:</strong> drei aus Farbe des Objekts, ungefähre Helligkeit, Form, Größe, Seitenverhältnis.</li>
+<li><strong>Schwierig bei:</strong> drei aus wechselnder Beleuchtung, Schatten und Reflexionen, ähnlichen Farben, komplexen Hintergründen, stark variierenden Objekten.</li>
+</ul>
+</div>
+</section>
+
+<!-- E4 -->
+<section class="aufgabe">
+<h2 id="e4">4 · Pose und ihre Güte</h2>
+
+<p class="teil"><strong>(a)</strong> <span class="pkt">2 Punkte</span> Was ist eine 6D-Pose? Warum hat sie sechs Freiheitsgrade, obwohl $R$ neun Einträge hat?</p>
+<div class="reveal" data-label="Lösung zeigen">
+$${}^c T_o = \begin{bmatrix} R & t \\ 0^T & 1 \end{bmatrix}$$
+<p>Die Pose beschreibt Position und Orientierung eines Objekts relativ zur Kamera. $R$ hat neun Einträge, aber die Bedingungen $R^T R = I$ und $\det R = 1$ lassen nur drei Freiheitsgrade übrig. Mit den drei Komponenten von $t$ ergeben sich sechs. Deshalb gibt OpenCV die Rotation als Rotationsvektor <code>rvec</code> aus, umgerechnet mit <code>cv2.Rodrigues</code>.</p>
+</div>
+
+<p class="teil"><strong>(b)</strong> <span class="pkt">4 Punkte</span> Wie bewertet man die Güte einer geschätzten Pose nach RANSAC? Nennen Sie vier Qualitätsmerkmale und deuten Sie typische Beobachtungen.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<ul>
+<li>Anzahl der Inlier</li>
+<li>Inlier-Anteil</li>
+<li>mittlerer Reprojektionsfehler der Inlier, $e_{\text{mean}} = \frac{1}{N_{\text{inlier}}} \sum_{i \in \mathcal I} \lVert p_i - \hat p_i \rVert_2$</li>
+<li>geometrische Plausibilität der Pose</li>
+</ul>
+<p>Viele Inlier und kleiner Fehler bedeuten hohe geometrische Konsistenz. Wenige Inlier bedeuten eine möglicherweise unzuverlässige Pose. Ein großer Fehler deutet auf schlechte Matches, Kalibrierfehler oder eine falsche Pose hin.</p>
+<p>OpenCV: <code>cv2.projectPoints</code> zum Reprojizieren, <code>inliers</code> aus <code>cv2.solvePnPRansac</code></p>
+</div>
+</section>
+
+<!-- E5 -->
+<section class="aufgabe">
+<h2 id="e5">5 · Probleme beim Lernen</h2>
+<p class="teil"><span class="pkt">6 Punkte</span> Erklären Sie Domain Shift und Overfitting mit Beobachtung, Ursache und Lösung. Unterscheiden Sie außerdem Parameter und Hyperparameter.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<ul>
+<li><strong>Domain Shift:</strong> Das Modell ist auf Trainings- und Testdaten gut, funktioniert in der echten Welt aber nicht. Ursache ist eine zu große Diskrepanz zwischen Datensatz und Einsatzgebiet des Roboters. Lösung: ein neuer Datensatz, der das tatsächliche Problem abbildet.</li>
+<li><strong>Overfitting:</strong> Niedriger Loss im Training, aber außerhalb (Validierung, am Roboter) komplett falsch. Das Modell lernt den Trainingsdatensatz auswendig. Lösung: weniger Modellkapazität, Regularisierung, Aufteilung des Datensatzes.</li>
+<li><strong>Parameter</strong> passen sich den Daten an und werden mit dem Trainingsset gelernt, z. B. Gewichte $W$ und Bias $b$.</li>
+<li><strong>Hyperparameter</strong> legt der Anwender fest und wählt sie mit dem Validierungsset, z. B. die Anzahl der Layer, die Lernrate oder $k$ bei k-Means.</li>
+</ul>
+</div>
+</section>
+
+<!-- E6 -->
+<section class="aufgabe">
+<h2 id="e6">6 · Hough Circles in einer Greif-Pipeline</h2>
+
+<p class="teil"><strong>(a)</strong> <span class="pkt">4 Punkte</span> Ein Roboter soll runde Teile greifen. Beschreiben Sie die Beispiel-Pipeline aus der Vorlesung und nennen Sie zu jedem Schritt eine passende OpenCV-Funktion.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<ol>
+<li><strong>Segmentierung:</strong> Objekt vom Hintergrund trennen, z. B. <code>cv2.cvtColor</code> nach HSV und <code>cv2.inRange</code>.</li>
+<li><strong>Kantenerkennung:</strong> <code>cv2.GaussianBlur</code> und <code>cv2.Canny</code>.</li>
+<li><strong>Hough Circles:</strong> <code>cv2.HoughCircles(grau, cv2.HOUGH_GRADIENT, dp, minDist, minRadius=…, maxRadius=…)</code> liefert Mittelpunkt und Radius.</li>
+<li><strong>Greifpunkt berechnen:</strong> Kreismittelpunkt mit Tiefe bzw. Kalibrierung in Roboterkoordinaten umrechnen.</li>
+</ol>
+</div>
+
+<p class="teil"><strong>(b)</strong> <span class="pkt">2 Punkte</span> Beschreiben Sie das Vorgehen der Folie, um bei bekanntem Radius aus vier Kantenpunkten den Mittelpunkt zu finden.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>Für jeden Punkt die Kreisgleichung $(x - a)^2 + (y - b)^2 = r^2$ aufstellen. Eine Sequenz an $b$-Werten annehmen und jeweils $a = x \pm \sqrt{r^2 - (y - b)^2}$ berechnen. Die Punkte $(a, b)$ jedes Kantenpunkts bilden einen Kreis im Hough-Raum. Der gemeinsame Schnittpunkt aller Kreise ist der gesuchte Mittelpunkt.</p>
+</div>
+
+<p class="teil"><strong>(c)</strong> <span class="pkt">2 Punkte</span> Welche zwei Annahmen trifft die Hough-Transformation laut Folie, und warum geht man danach von Kanten zu Ecken über?</p>
+<div class="reveal" data-label="Lösung zeigen">
+<ul>
+<li>Annahmen: Die Kante am Objekt ist immer erkennbar. Simple Kantenmerkmale wie Kreise und Linien sind repräsentativ.</li>
+<li>Objekte sind oft komplexer. Kanten und Konturen reichen nicht. Kanten sind entlang der Kante nicht lokalisierbar, Ecken schon.</li>
+</ul>
+</div>
+</section>
+
+<!-- E7 -->
+<section class="aufgabe">
+<h2 id="e7">7 · Invarianzen und Eigenwertebene</h2>
+
+<p class="teil"><strong>(a)</strong> <span class="pkt">3 Punkte</span> Skizzieren Sie die $\lambda_1$-$\lambda_2$-Ebene für Shi-Tomasi mit Schwellwert $\lambda_{\min}$ und markieren Sie die Bereiche Fläche, Kante und Ecke.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<svg class="diagramm" style="max-width: 340px" viewBox="0 0 300 260" role="img" aria-label="Lambda-Ebene: Ecke wenn beide Eigenwerte über lambda min, Kante wenn nur einer, Fläche wenn keiner">
+<rect x="40" y="20" width="240" height="200" fill="none" class="achse"/>
+<rect x="40" y="130" width="90" height="90" fill="#9ca3af" opacity=".35"/>
+<rect x="130" y="130" width="150" height="90" fill="#f59e0b" opacity=".35"/>
+<rect x="40" y="20" width="90" height="110" fill="#f59e0b" opacity=".35"/>
+<rect x="130" y="20" width="150" height="110" fill="#16a34a" opacity=".35"/>
+<line x1="130" y1="20" x2="130" y2="220" stroke="var(--text)" stroke-dasharray="4 3"/>
+<line x1="40" y1="130" x2="280" y2="130" stroke="var(--text)" stroke-dasharray="4 3"/>
+<g font-size="13" text-anchor="middle">
+<text x="85" y="180">Fläche</text><text x="205" y="180">Kante</text><text x="85" y="80">Kante</text><text x="205" y="80">Ecke</text>
+<text x="160" y="250">λ₁</text><text x="130" y="236" font-size="11">λmin</text><text x="20" y="134" font-size="11">λmin</text>
+</g>
+<text x="14" y="70" font-size="13">λ₂</text>
+</svg>
+<p>Ecke, wenn $\min(\lambda_1, \lambda_2) \gt \lambda_{\min}$. Kante, wenn nur ein Eigenwert darüber liegt. Fläche, wenn beide darunter liegen. OpenCV: <code>cv2.goodFeaturesToTrack(grau, maxCorners, qualityLevel, minDistance)</code>.</p>
+</div>
+
+<p class="teil"><strong>(b)</strong> <span class="pkt">3 Punkte</span> Vergleichen Sie Harris und SIFT bezüglich Rotations- und Skalierungsinvarianz und erklären Sie jeweils, woher die Invarianz kommt oder warum sie fehlt.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<ul>
+<li><strong>Harris, Rotation:</strong> invariant, weil die Eigenwerte von $M$ bei Drehung gleich bleiben.</li>
+<li><strong>Harris, Skalierung:</strong> nicht invariant, weil das Suchfenster fest ist. Eine vergrößerte Ecke sieht wie eine Kante aus.</li>
+<li><strong>SIFT, Skalierung:</strong> invariant durch die Bildpyramide mit Oktaven und Difference of Gaussians. Gesucht wird auf allen Größen.</li>
+<li><strong>SIFT, Rotation:</strong> invariant, weil der Deskriptor relativ zur Hauptrichtung des Gradienten berechnet wird.</li>
+</ul>
+</div>
+</section>
+
+<!-- E8 -->
+<section class="aufgabe">
+<h2 id="e8">8 · Gelernte Visual-Servoing-Methoden</h2>
+
+<p class="teil"><strong>(a)</strong> <span class="pkt">2 Punkte</span> Warum setzt man gelernte Methoden im Visual Servoing ein?</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>Klassisches Visual Servoing braucht geeignete Merkmale. Diese können bei Beleuchtungsänderung, Verdeckung oder Texturarmut instabil sein. Die Image Jacobian ist schwer exakt zu modellieren. Gelernte Methoden können Teile der Pipeline ersetzen oder unterstützen.</p>
+</div>
+
+<p class="teil"><strong>(b)</strong> <span class="pkt">6 Punkte</span> Beschreiben und vergleichen Sie End-to-End Visual Servoing, Visual Servoing im gelernten Merkmalsraum und Visual Servoing mit Vision-Transformer-Features.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<ul>
+<li><strong>End-to-End:</strong> Ein CNN bildet aktuelles Bild und Zielbild direkt auf die Kamerageschwindigkeit ab, $(I, I^*) \to v_c$. Kein Feature Matching und keine explizite Interaction Matrix. Die klassische Regelstruktur wird ersetzt.</li>
+<li><strong>Gelernter Merkmalsraum:</strong> Beide Bilder gehen durch denselben Encoder, z. B. einen Autoencoder, $z = f_\theta(I)$ und $z^* = f_\theta(I^*)$. Geregelt wird klassisch im latenten Raum: $e_z = z - z^*$, $v_c = -\lambda L_z^+ e_z$. Keine Feature-Detektion nötig.</li>
+<li><strong>ViT-Features (ViT-VS):</strong> Ein vortrainierter ViT wie DINO liefert semantische Patch-Features. Korrespondenzen entstehen über die Ähnlichkeit der Features, z. B. Cosine Similarity, und funktionieren zero-shot. Die Korrespondenzen gehen in das klassische IBVS-Gesetz $v_c = -\lambda L_s^+ e$. Nachtrainieren ist nicht nötig.</li>
+</ul>
+<p>Entwicklung: geometrische Merkmale → gelernte Merkmale → semantische Merkmale. Die beiden letzten Ansätze behalten die klassische Regelstruktur.</p>
+</div>
+</section>
+
+<!-- E9 -->
+<section class="aufgabe">
+<h2 id="e9">9 · CLIP und Attention</h2>
+
+<p class="teil"><strong>(a)</strong> <span class="pkt">3 Punkte</span> Wie wird CLIP trainiert, und wie klassifiziert es zero-shot?</p>
+<div class="reveal" data-label="Lösung zeigen">
+<ul>
+<li>Datensatz: Millionen Bilder mit Textbeschreibungen.</li>
+<li>Kontrastives Training: Bild- und Text-Embedding desselben Paares werden angenähert, nicht zusammengehörige Paare im Batch auseinandergeschoben.</li>
+<li>Ergebnis: ein gemeinsamer Raum für Bild und Text (Language Grounding).</li>
+<li>Zero-Shot: Aus Klassennamen werden Texte wie »A photo of a {object}« gebaut. Das Bild wird mit allen Texten verglichen, der ähnlichste ist die Vorhersage.</li>
+</ul>
+</div>
+
+<p class="teil"><strong>(b)</strong> <span class="pkt">3 Punkte</span> Geben Sie die Formel der Scaled Dot-Product Attention an und erklären Sie ihre Bestandteile. Was ist der Vorteil gegenüber einer Faltung?</p>
+<div class="reveal" data-label="Lösung zeigen">
+$$\operatorname{Attention}(Q, K, V) = \operatorname{softmax}\!\left(\frac{Q K^\top}{\sqrt{d_k}}\right) V$$
+<ul>
+<li>$Q$ Query, $K$ Key, $V$ Value sind lineare Projektionen der Eingabe.</li>
+<li>Die Softmax-Gewichte geben an, wie stark Token $i$ Token $j$ nutzt. Sie sind positiv und summieren sich auf 1.</li>
+<li>$\sqrt{d_k}$ verhindert zu große Skalarprodukte bei großer Dimension.</li>
+<li>Vorteil: globale Abhängigkeiten in einer Schicht, parallelisierbar, mehrere Heads parallel. Eine Faltung sieht pro Schicht nur eine lokale Region.</li>
+</ul>
+</div>
+</section>
+
+<!-- E10 -->
+<section class="aufgabe">
+<h2 id="e10">10 · Multiple Choice</h2>
+<p class="teil"><span class="pkt">6 Punkte, je Teil 1,5 Punkte</span> Kreuzen Sie alle richtigen Aussagen an.</p>
+
+<div class="mc-block">
+<h3>(a) OpenCV-Grundlagen</h3>
+<ul class="mc">
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage"><code>cv2.imread</code> liefert die Farbkanäle in der Reihenfolge B, G, R.</span></label></li>
+<li data-ok="0"><label><input type="checkbox"> <span class="aussage">Bei <code>img[y, x]</code> steht zuerst die Spalte, dann die Zeile.</span></label></li>
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage"><code>cv2.inRange</code> liefert eine Maske mit den Werten 0 und 255.</span></label></li>
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage"><code>cv2.findContours</code> macht aus einer Binärmaske zusammenhängende Regionen.</span></label></li>
+</ul>
+<p class="no-print"><button class="btn small mc-check" type="button">Auswerten</button></p>
+<div class="mc-erkl" hidden><p>Zuerst kommt die Zeile $y$, dann die Spalte $x$. Der Ursprung liegt oben links.</p></div>
+</div>
+
+<div class="mc-block">
+<h3>(b) Sobel</h3>
+<ul class="mc">
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">Der Sobel-Kernel in x-Richtung reagiert auf senkrechte Kanten.</span></label></li>
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">Die Gewichte des Sobel-Kernels summieren sich auf 0.</span></label></li>
+<li data-ok="0"><label><input type="checkbox"> <span class="aussage">Auf einer gleichmäßig hellen Fläche liefert Sobel einen großen Wert.</span></label></li>
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">Sobel kombiniert eine Central Difference mit einer 1-2-1-Glättung quer dazu.</span></label></li>
+</ul>
+<p class="no-print"><button class="btn small mc-check" type="button">Auswerten</button></p>
+<div class="mc-erkl" hidden><p>Auf einer gleichmäßigen Fläche ist das Ergebnis 0. Der Kernel mit 1-1-1-Gewichtung heißt Prewitt. OpenCV: <code>cv2.Sobel(grau, cv2.CV_64F, 1, 0, ksize=3)</code>.</p></div>
+</div>
+
+<div class="mc-block">
+<h3>(c) Levenberg-Marquardt</h3>
+<ul class="mc">
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">Ein kleines $\lambda$ ergibt nahezu einen Gauß-Newton-Schritt.</span></label></li>
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">Ein großes $\lambda$ ergibt einen kleinen, stabilen Schritt in Richtung des negativen Gradienten.</span></label></li>
+<li data-ok="0"><label><input type="checkbox"> <span class="aussage">LM findet die Pose in einem einzigen Schritt ohne Startwert.</span></label></li>
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">Die Jacobian eines Punktes hat die Dimension $2 \times 6$.</span></label></li>
+</ul>
+<p class="no-print"><button class="btn small mc-check" type="button">Auswerten</button></p>
+<div class="mc-erkl" hidden><p>LM ist iterativ und braucht eine Startpose. Ein Punkt liefert zwei Fehlerwerte, die Pose hat sechs Parameter, daher $2 \times 6$.</p></div>
+</div>
+
+<div class="mc-block">
+<h3>(d) Aktivierungsfunktionen</h3>
+<ul class="mc">
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">ReLU ist definiert als $\max(0, z)$.</span></label></li>
+<li data-ok="0"><label><input type="checkbox"> <span class="aussage">Ein MLP ohne Aktivierungsfunktion kann beliebige nichtlineare Funktionen darstellen.</span></label></li>
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">Tanh liefert Werte zwischen $-1$ und $1$.</span></label></li>
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">Die Aktivierung wird elementweise nach jeder Schicht angewendet.</span></label></li>
+</ul>
+<p class="no-print"><button class="btn small mc-check" type="button">Auswerten</button></p>
+<div class="mc-erkl" hidden><p>Ohne Aktivierung ergeben hintereinander geschaltete lineare Schichten wieder eine lineare Funktion.</p></div>
+</div>
+</section>
+</div>
+
+<p style="color: var(--muted); font-size: .85rem; margin-top: 2em;">Gruppe A ist aus dem Gedächtnisprotokoll der Prüfung vom 17.12.2026 nachgestellt. Die Gruppen B bis E sind selbst erstellte Übungsvarianten. Die Lösungen sind ausgearbeitet und nicht offiziell.</p>
 </main>
 </div>
 <script src="vendor/katex/katex.min.js"></script>
@@ -892,8 +1848,8 @@ $$L_p = \begin{bmatrix} -\frac{1}{Z} & 0 & \frac{x}{Z} & xy & -(1+x^2) & y \\[4p
   });
   function ausHash() {
     var h = location.hash.replace("#", "");
-    if (h === "a" || h === "b") zeige(h, false);
-    else if (/^b\d+$/.test(h)) { zeige("b", false); document.getElementById(h).scrollIntoView(); }
+    if (/^[a-e]$/.test(h)) zeige(h, false);
+    else if (/^[a-e]\d+$/.test(h) && document.getElementById(h)) { zeige(h[0], false); document.getElementById(h).scrollIntoView(); }
     else zeige("a", false);
   }
   window.addEventListener("hashchange", ausHash);
