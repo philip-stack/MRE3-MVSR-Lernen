@@ -14,7 +14,7 @@ Skript mit interaktiven Visualisierungen, Fragenkatalog, Merklisten-Trainer, Rec
 | Merklisten-Trainer | 104 Aufzählungen mit genauer Anzahl, eigene Antwort neben der Folienfassung |
 | Rechentrainer | 36 Aufgabentypen mit Zufallszahlen und Rechenweg |
 | Formelblatt | 117 Formeln, druckbar, mit Abfragemodus |
-| Altprüfung | Prüfung vom 17.12.2026, Gruppe A, aus dem Gedächtnis nachgestellt, mit Lösungen |
+| Altprüfung | Prüfung vom 17.12.2026: Gruppe A aus dem Gedächtnis nachgestellt, Gruppe B als Übungsvariante, umschaltbar, mit Lösungen |
 
 Die Texte sind eigene Zusammenfassungen der Vorlesung. Folien und Abbildungen der Lehrveranstaltung sind nicht enthalten, alle Grafiken sind selbst gezeichnet.
 Folienangaben wie „F12“ verweisen auf die Foliennummer in der Fußzeile. Bei Unklarheiten gelten die Originalfolien.
