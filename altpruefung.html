@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Altprüfung · MVSR Prüfung</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f7b8a'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='white'%3EM%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+.abb-reihe { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 1em 0; }
+.abb-reihe figure { margin: 0; text-align: center; }
+.abb-reihe img { width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--border); display: block; }
+.abb-reihe figcaption { font-size: .9rem; color: var(--muted); margin-top: 4px; font-weight: 600; }
+.teil { margin: 1em 0 .4em; }
+.teil .pkt { color: var(--muted); font-size: .85rem; margin-right: 4px; }
+.aufgabe { margin-top: 2em; }
+.tabelle-scroll { overflow-x: auto; }
+.punkte td, .punkte th { text-align: center; padding: 4px 12px; }
+.mc { list-style: none; padding-left: 0; margin: .4em 0; }
+.mc li { margin: 4px 0; padding: 4px 8px; border-radius: 6px; }
+.mc label { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+.mc input { margin-top: 5px; flex: none; }
+.mc .aussage { flex: 1; min-width: 0; }
+.mc li.richtig { background: var(--rechnen-soft); }
+.mc li.falsch { background: var(--hinweis-soft); }
+.mc li .urteil { margin-left: auto; font-weight: 700; padding-left: 8px; white-space: nowrap; }
+.mc li.richtig .urteil { color: var(--rechnen); }
+.mc li.falsch .urteil { color: var(--hinweis); }
+.diagramm { width: 100%; max-width: 640px; height: auto; display: block; margin: .8em auto; }
+.diagramm text { fill: var(--text); font-family: inherit; }
+.diagramm .achse { stroke: var(--muted); stroke-width: 1; fill: none; }
+.diagramm .gitter { stroke: var(--border); stroke-width: 1; }
+.diagramm .kasten { fill: var(--surface-2); stroke: var(--accent); stroke-width: 1.2; }
+.diagramm .pfeil { stroke: var(--accent); stroke-width: 1.5; fill: none; }
+.diagramm .pfeilspitze { fill: var(--accent); }
+.diagramm .rueck { stroke: var(--muted); stroke-dasharray: 5 4; }
+@media (max-width: 560px) { .abb-reihe { grid-template-columns: repeat(2, 1fr); } .punkte td, .punkte th { padding: 4px 6px; } }
+</style>
+</head>
+<body data-page="alt" data-root="">
+<div class="page single">
+<main>
+<div class="kicker">Gruppe A · 17.12.2026</div>
+<h1>Altprüfung</h1>
+<p class="lead">Schriftliche Prüfung vom 17.12.2026, Gruppe A. Die Prüfung ist aus dem Gedächtnisprotokoll nachgestellt. Aufgabentexte, Bilder und Punkteverteilung sind rekonstruiert und nicht das Original. Es gab keine Berechnungen.</p>
+
+<div class="box hinweis">
+<div class="box-title">Rahmen der Prüfung</div>
+<ul>
+<li>80 Minuten, closed book, kein Taschenrechner, keine Formelsammlung, nur nicht radierbarer Stift.</li>
+<li>Antworten auf Deutsch oder Englisch.</li>
+<li>Bei »Nennen Sie N« werden bei mehr als N Antworten die schlechtesten gewertet.</li>
+<li>Beim Multiple Choice können mehrere Antworten richtig sein.</li>
+<li>Bestanden ab 39 von 65 Punkten (60 %).</li>
+</ul>
+</div>
+
+<div class="merk box">
+<div class="box-title">Themen im Überblick</div>
+<ol>
+<li>Intrinsische und extrinsische Kameraparameter</li>
+<li>Kernels zuordnen und erklären</li>
+<li>HSV-Bilder zuordnen und Komponenten erklären</li>
+<li>RANSAC-Ablauf und zwei Probleme, die RANSAC nicht löst</li>
+<li>Supervised, Unsupervised und Reinforcement Learning mit ihren Daten</li>
+<li>Hough-Transformation: Parameterraum skizzieren, Linie, Kreis bei unbekanntem Radius</li>
+<li>SIFT: Merkmale, Histogramm, Vergleich</li>
+<li>PBVS und IBVS vergleichen</li>
+<li>Roboter mit Kamera soll eine Zielpose erreichen: Pipeline skizzieren</li>
+<li>Multiple Choice zu k-Means, Optical Flow, PnP und Harris Corners</li>
+</ol>
+</div>
+
+<div class="tabelle-scroll"><table class="punkte">
+<thead><tr><th>Aufgabe</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th><th>Summe</th></tr></thead>
+<tbody><tr><th>Punkte</th><td>6</td><td>7</td><td>6</td><td>6</td><td>6</td><td>8</td><td>6</td><td>8</td><td>6</td><td>6</td><td>65</td></tr></tbody>
+</table></div>
+
+<p class="no-print"><button class="btn" type="button" id="alleLoesungen">Alle Lösungen zeigen</button></p>
+
+<!-- 1 -->
+<section class="aufgabe">
+<h2 id="a1">1 · Kameraparameter</h2>
+
+<p class="teil"><strong>(a)</strong> <span class="pkt">3 Punkte</span> Erklären Sie, was die intrinsischen Kameraparameter sind. Geben Sie die Matrix $K$ an und benennen Sie ihre Einträge.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>Die intrinsischen Parameter beschreiben die Kamera selbst, also Optik und Sensor. Sie sind für eine Kamera fest. $K$ wandelt Kamerakoordinaten $(X_c, Y_c, Z_c)$ in Pixelkoordinaten $(u, v)$ um.</p>
+$$K = \begin{bmatrix} f_x & s & c_x \\ 0 & f_y & c_y \\ 0 & 0 & 1 \end{bmatrix}$$
+<ul>
+<li>$f_x, f_y$ Brennweite in Pixel</li>
+<li>$c_x, c_y$ Hauptpunkt, der Schnitt der optischen Achse mit dem Bild, ungefähr Bildmitte</li>
+<li>$s$ Scherung, meist 0</li>
+</ul>
+<p>Dazu zählen auch die Verzerrungskoeffizienten. Radial gibt es Tonne (Barrel) und Kissen (Pincushion). Tangentiale Verzerrung entsteht, wenn die Linse nicht parallel zum Sensor sitzt.</p>
+</div>
+
+<p class="teil"><strong>(b)</strong> <span class="pkt">2 Punkte</span> Erklären Sie, was die extrinsischen Kameraparameter sind und wie viele Freiheitsgrade sie haben.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>Die extrinsischen Parameter $[R \mid t]$ beschreiben, wo die Kamera im Raum steht. Sie bestehen aus der Rotation $R \in SO(3)$ und der Translation $t \in \mathbb R^3$ zwischen Welt- und Kamerakoordinaten. Das sind 6 Freiheitsgrade, 3 für die Rotation und 3 für die Translation. Sie ändern sich, sobald die Kamera bewegt wird.</p>
+</div>
+
+<p class="teil"><strong>(c)</strong> <span class="pkt">1 Punkt</span> Wie werden beide zusammen verwendet, um einen 3D-Weltpunkt $P_w$ auf ein Pixel $p$ abzubilden?</p>
+<div class="reveal" data-label="Lösung zeigen">
+$$p = K \cdot [R \mid t] \cdot P_w$$
+<p>Die Gleichung gilt in homogenen Koordinaten. Danach wird durch die dritte Komponente geteilt. Bestimmt werden die Parameter durch Kamerakalibrierung, z. B. mit einem Schachbrettmuster.</p>
+</div>
+</section>
+
+<!-- 2 -->
+<section class="aufgabe">
+<h2 id="a2">2 · Kernels</h2>
+<p>Ein verrauschtes Graubild eines Sudokus (links) wurde mit drei Filtern bearbeitet. Verwendet wurden ein Box-Filter $\frac19$, ein Sobel-Filter in x-Richtung (horizontaler Gradient) und ein Sobel-Filter in y-Richtung (vertikaler Gradient). Bei den Sobel-Bildern bedeutet Grau »kein Gradient«.</p>
+<div class="abb-reihe">
+<figure><img src="altpruefung/sudoku-original.jpg" alt="Sudoku, Original" loading="lazy"><figcaption>Original</figcaption></figure>
+<figure><img src="altpruefung/sudoku-a.jpg" alt="Sudoku, Bild A" loading="lazy"><figcaption>A</figcaption></figure>
+<figure><img src="altpruefung/sudoku-b.jpg" alt="Sudoku, Bild B" loading="lazy"><figcaption>B</figcaption></figure>
+<figure><img src="altpruefung/sudoku-c.jpg" alt="Sudoku, Bild C" loading="lazy"><figcaption>C</figcaption></figure>
+</div>
+
+<p class="teil"><strong>(a)</strong> <span class="pkt">3 Punkte</span> Geben Sie die drei 3 × 3-Kernel an und beschreiben Sie jeweils die Funktionsweise.</p>
+<div class="reveal" data-label="Lösung zeigen">
+$$\text{Box: } \frac19\begin{bmatrix} 1&1&1\\1&1&1\\1&1&1 \end{bmatrix} \qquad \text{Sobel}_x: \begin{bmatrix} -1&0&1\\-2&0&2\\-1&0&1 \end{bmatrix} \qquad \text{Sobel}_y: \begin{bmatrix} -1&-2&-1\\0&0&0\\1&2&1 \end{bmatrix}$$
+<p>Der Kernel wird über das Bild geschoben. An jeder Position werden die 9 Nachbarpixel mit den Gewichten multipliziert und aufsummiert. Das Ergebnis kommt ins Mittelpixel des neuen Bildes.</p>
+<ul>
+<li><strong>Box:</strong> Mittelwert der 9 Pixel. Er glättet Rauschen und macht Kanten unscharf. Die Gewichte summieren sich auf 1, die Helligkeit bleibt also erhalten.</li>
+<li><strong>Sobel:</strong> Differenz rechts minus links bzw. unten minus oben, mit Glättung 1-2-1 quer dazu. Auf flachen Flächen ergibt er 0, an Kanten große Werte.</li>
+</ul>
+</div>
+
+<p class="teil"><strong>(b)</strong> <span class="pkt">3 Punkte</span> Ordnen Sie die Bilder A, B, C den Filtern zu und begründen Sie.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<ul>
+<li><strong>A = Sobel y.</strong> Nur waagrechte Kanten sind sichtbar, also Helligkeitsänderungen in y-Richtung.</li>
+<li><strong>B = Box.</strong> Das Bild bleibt erhalten, das Rauschen ist geringer, die Kanten sind etwas weicher.</li>
+<li><strong>C = Sobel x.</strong> Nur senkrechte Kanten sind sichtbar, also Helligkeitsänderungen in x-Richtung.</li>
+</ul>
+<p>Beim Sudoku bleiben in A die waagrechten und in C die senkrechten Gitterlinien übrig. Die Ziffern erscheinen nur als Teilkanten.</p>
+</div>
+
+<p class="teil"><strong>(c)</strong> <span class="pkt">1 Punkt</span> Warum sind die Sobel-Bilder trotz Glättungsanteil noch deutlich verrauscht?</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>Ableitungen verstärken Rauschen, weil jedes Rauschpixel eine lokale Helligkeitsdifferenz ist. Deshalb wird vorher geglättet, z. B. mit Gauß wie bei Canny.</p>
+</div>
+</section>
+
+<!-- 3 -->
+<section class="aufgabe">
+<h2 id="a3">3 · HSV</h2>
+<p>Das Farbbild (Lena, links) wurde im HSV-Raum verändert. In jedem der Bilder A, B, C wurde genau eine Komponente (H, S oder V) verändert.</p>
+<div class="abb-reihe">
+<figure><img src="altpruefung/lena-original.jpg" alt="Lena, Original" loading="lazy"><figcaption>Original</figcaption></figure>
+<figure><img src="altpruefung/lena-a.jpg" alt="Lena, Bild A" loading="lazy"><figcaption>A</figcaption></figure>
+<figure><img src="altpruefung/lena-b.jpg" alt="Lena, Bild B" loading="lazy"><figcaption>B</figcaption></figure>
+<figure><img src="altpruefung/lena-c.jpg" alt="Lena, Bild C" loading="lazy"><figcaption>C</figcaption></figure>
+</div>
+
+<p class="teil"><strong>(a)</strong> <span class="pkt">3 Punkte</span> Beschreiben Sie die drei Komponenten des HSV-Farbraums und ihre Lage im HSV-Kegel.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<ul>
+<li><strong>H (Hue, Farbton):</strong> welche Farbe. Im Kegel ist das der Winkel.</li>
+<li><strong>S (Saturation, Sättigung):</strong> wie bunt. Im Kegel ist das der Radius. In der Mitte ist es grau, außen kräftig.</li>
+<li><strong>V (Value, Helligkeit):</strong> wie hell. Im Kegel ist das die Achse. Unten liegt Schwarz mit $V = 0$, oben Weiß.</li>
+</ul>
+</div>
+
+<p class="teil"><strong>(b)</strong> <span class="pkt">2 Punkte</span> Ordnen Sie A, B, C zu und begründen Sie.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<ul>
+<li><strong>A = Sättigung verringert.</strong> Die Farbtöne bleiben erkennbar, wirken aber blass und gräulich.</li>
+<li><strong>B = Helligkeit verringert.</strong> Die Farben sind gleich, alles ist dunkler.</li>
+<li><strong>C = Farbton verschoben.</strong> Helligkeit und Kräftigkeit sind gleich, aber die Farben sind andere. Hautton und Hut werden grünlich.</li>
+</ul>
+</div>
+
+<p class="teil"><strong>(c)</strong> <span class="pkt">1 Punkt</span> Warum eignet sich HSV für Farbsegmentierung bei wechselnder Beleuchtung besser als RGB?</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>Beleuchtung ändert vor allem V. Farbton und Sättigung bleiben weitgehend gleich. Man filtert daher auf H und S und lässt für V einen breiten Bereich zu. In RGB ändern sich bei anderem Licht alle drei Kanäle. Bei grauen Objekten ist H bedeutungslos. Dann segmentiert man über ein kleines S und einen V-Bereich.</p>
+</div>
+</section>
+
+<!-- 4 -->
+<section class="aufgabe">
+<h2 id="a4">4 · RANSAC bei der Pose-Schätzung</h2>
+
+<p class="teil"><strong>(a)</strong> <span class="pkt">4 Punkte</span> Erklären Sie die Funktionsweise von RANSAC bei PnP mit Feature-Matches.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>Feature Matching, z. B. mit SIFT, liefert auch falsche Zuordnungen (Outlier). Klassisches PnP nutzt alle Korrespondenzen. Schon wenige Outlier verfälschen die Pose. RANSAC steht für Random Sample Consensus.</p>
+<ol>
+<li>Zufällig eine kleine Teilmenge der 2D-3D-Korrespondenzen wählen.</li>
+<li>Daraus mit PnP eine Pose-Hypothese $(R, t)$ berechnen.</li>
+<li>Alle 3D-Punkte mit dieser Pose ins Bild projizieren.</li>
+<li>Reprojektionsfehler $e_i = \lVert p_i - \hat p_i \rVert_2$ berechnen. Ein Punkt ist Inlier, wenn $e_i \lt e_{\max}$.</li>
+<li>Oft wiederholen. Die Hypothese mit den meisten Inliern gewinnt, das ist der größte Konsens. Danach wird die Pose mit allen Inliern neu berechnet.</li>
+</ol>
+<p>OpenCV: <code>cv2.solvePnPRansac</code></p>
+</div>
+
+<p class="teil"><strong>(b)</strong> <span class="pkt">2 Punkte</span> Nennen Sie zwei Probleme, die auch RANSAC nicht löst.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>Zwei aus diesen:</p>
+<ul>
+<li><strong>Zu wenige richtige Matches</strong>, etwa bei texturarmen Objekten oder starker Verdeckung. RANSAC kann Outlier nur entfernen und keine Inlier erzeugen.</li>
+<li><strong>Systematisch falsche, aber geometrisch konsistente Matches</strong> bei symmetrischen oder sich wiederholenden Strukturen. Eine falsche Pose bekommt dann viele Inlier.</li>
+<li><strong>Kalibrierfehler</strong> in $K$ oder der Verzerrung. Sie betreffen alle Punkte gleichermaßen.</li>
+<li><strong>Rauschen</strong> und ungenaue Lokalisierung der Inlier begrenzen die Genauigkeit.</li>
+<li><strong>Parameterwahl:</strong> Schwellwert $e_{\max}$ und Iterationszahl müssen gewählt werden. Bei hohem Outlier-Anteil braucht es sehr viele Iterationen, und das Ergebnis hängt vom Zufall ab.</li>
+</ul>
+</div>
+</section>
+
+<!-- 5 -->
+<section class="aufgabe">
+<h2 id="a5">5 · Lernarten</h2>
+<p class="teil"><span class="pkt">6 Punkte</span> Beschreiben Sie Supervised, Unsupervised und Reinforcement Learning. Geben Sie jeweils an, welche Daten verwendet werden, und nennen Sie je ein Beispiel.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<ul>
+<li><strong>Supervised:</strong> Trainingsdaten $X$ mit Label $y$ (Ground Truth). Gelernt wird $f: X \to y$. Der Fehler ist direkt aus Vorhersage minus Label messbar. Beispiele sind Bildklassifikation, Objektdetektion und Regression wie ein Hauspreis.</li>
+<li><strong>Unsupervised:</strong> nur Eingaben $X$, keine Labels. Das Modell findet selbst Muster und Strukturen. Beispiele sind k-Means-Clustering, PCA zur Dimensionsreduktion und Repräsentationslernen wie DINO.</li>
+<li><strong>Reinforcement:</strong> keine festen Daten. Gelernt wird durch Interaktion. Ein Agent im Zustand $s_t$ wählt eine Aktion $a_t$. Die Umgebung liefert einen neuen Zustand $s_{t+1}$ und eine Belohnung (Reward). Das Feedback kommt verzögert und spärlich, das ist das Credit-Assignment-Problem. Beispiele sind Greifen, Navigation, Balancieren und Spiele.</li>
+</ul>
+</div>
+</section>
+
+<!-- 6 -->
+<section class="aufgabe">
+<h2 id="a6">6 · Hough-Transformation</h2>
+
+<p class="teil"><strong>(a)</strong> <span class="pkt">2 Punkte</span> Eine Gerade wird als $r = x\cos\theta + y\sin\theta$ beschrieben. Erklären Sie $r$ und $\theta$ und warum man nicht $y = kx + d$ verwendet.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<ul>
+<li>$r$ ist der senkrechte, also kürzeste Abstand der Geraden vom Ursprung. Der Ursprung liegt im Bild links oben. $r$ entspricht $d$ der hesseschen Normalform.</li>
+<li>$\theta$ ist der Winkel des Normalvektors, also des Lots vom Ursprung auf die Gerade.</li>
+<li>Bei $y = kx + d$ wird die Steigung $k$ für senkrechte Geraden unendlich.</li>
+</ul>
+</div>
+
+<p class="teil"><strong>(b)</strong> <span class="pkt">3 Punkte</span> Gegeben sind die Kantenpunkte $(1, 3)$, $(2, 2)$ und $(3, 1)$. Skizzieren Sie qualitativ den Hough-Raum ($\theta$-$r$-Raum) und erklären Sie, wie die Gerade gefunden wird.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>Jeder Bildpunkt wird für alle $\theta$ von $\theta_{\min}$ bis $\theta_{\max}$ zu einer Sinuskurve $r(\theta)$ im Hough-Raum. Im Akkumulator, einem diskretisierten $\theta$-$r$-Gitter, stimmt jeder Punkt für alle Zellen seiner Kurve ab (Voting). Die Kurven von Punkten auf derselben Geraden schneiden sich in einem Punkt. Das ist das Maximum im Akkumulator. Dieses $(\theta, r)$ wird zurück in die Geradengleichung transformiert. Mit mehr Punkten wird das Maximum deutlicher. Ein Schwellwert auf die Stimmenzahl legt fest, ab wann es als Gerade gilt.</p>
+<p>Hier liegt der Schnitt bei $\theta = 45°$ und $r = 4/\sqrt2 \approx 2{,}83$. Die Gerade ist also $x + y = 4$.</p>
+<svg class="diagramm" viewBox="0 0 470 260" role="img" aria-label="Hough-Raum mit drei Sinuskurven, die sich bei 45 Grad und r gleich 2,83 schneiden">
+<g class="gitter">
+<line x1="50" y1="27.5" x2="450" y2="27.5"/><line x1="50" y1="77.5" x2="450" y2="77.5"/><line x1="50" y1="127.5" x2="450" y2="127.5"/><line x1="50" y1="177.5" x2="450" y2="177.5"/>
+<line x1="150" y1="15" x2="150" y2="215"/><line x1="250" y1="15" x2="250" y2="215"/><line x1="350" y1="15" x2="350" y2="215"/>
+</g>
+<rect class="achse" x="50" y="15" width="400" height="200"/>
+<path fill="none" stroke="#2563eb" stroke-width="2" d="M50.0 102.5 L56.7 98.6 L63.3 94.8 L70.0 91.1 L76.7 87.5 L83.3 83.9 L90.0 80.5 L96.7 77.3 L103.3 74.2 L110.0 71.2 L116.7 68.3 L123.3 65.7 L130.0 63.2 L136.7 60.9 L143.3 58.7 L150.0 56.8 L156.7 55.0 L163.3 53.5 L170.0 52.1 L176.7 51.0 L183.3 50.0 L190.0 49.3 L196.7 48.8 L203.3 48.5 L210.0 48.4 L216.7 48.6 L223.3 48.9 L230.0 49.5 L236.7 50.3 L243.3 51.3 L250.0 52.5 L256.7 53.9 L263.3 55.5 L270.0 57.3 L276.7 59.3 L283.3 61.5 L290.0 63.9 L296.7 66.4 L303.3 69.2 L310.0 72.0 L316.7 75.0 L323.3 78.2 L330.0 81.5 L336.7 84.9 L343.3 88.5 L350.0 92.1 L356.7 95.9 L363.3 99.7 L370.0 103.6 L376.7 107.6 L383.3 111.7 L390.0 115.7 L396.7 119.8 L403.3 124.0 L410.0 128.1 L416.7 132.2 L423.3 136.4 L430.0 140.5 L436.7 144.5 L443.3 148.5 L450.0 152.5"/>
+<path fill="none" stroke="#dc2626" stroke-width="2" d="M50.0 77.5 L56.7 75.0 L63.3 72.5 L70.0 70.3 L76.7 68.2 L83.3 66.3 L90.0 64.5 L96.7 62.9 L103.3 61.5 L110.0 60.3 L116.7 59.2 L123.3 58.3 L130.0 57.7 L136.7 57.2 L143.3 56.9 L150.0 56.8 L156.7 56.9 L163.3 57.2 L170.0 57.7 L176.7 58.3 L183.3 59.2 L190.0 60.3 L196.7 61.5 L203.3 62.9 L210.0 64.5 L216.7 66.3 L223.3 68.2 L230.0 70.3 L236.7 72.5 L243.3 75.0 L250.0 77.5 L256.7 80.2 L263.3 83.0 L270.0 85.9 L276.7 89.0 L283.3 92.1 L290.0 95.4 L296.7 98.7 L303.3 102.2 L310.0 105.6 L316.7 109.2 L323.3 112.8 L330.0 116.4 L336.7 120.1 L343.3 123.8 L350.0 127.5 L356.7 131.2 L363.3 134.9 L370.0 138.6 L376.7 142.2 L383.3 145.8 L390.0 149.4 L396.7 152.8 L403.3 156.3 L410.0 159.6 L416.7 162.9 L423.3 166.0 L430.0 169.1 L436.7 172.0 L443.3 174.8 L450.0 177.5"/>
+<path fill="none" stroke="#16a34a" stroke-width="2" d="M50.0 52.5 L56.7 51.3 L63.3 50.3 L70.0 49.5 L76.7 48.9 L83.3 48.6 L90.0 48.4 L96.7 48.5 L103.3 48.8 L110.0 49.3 L116.7 50.0 L123.3 51.0 L130.0 52.1 L136.7 53.5 L143.3 55.0 L150.0 56.8 L156.7 58.7 L163.3 60.9 L170.0 63.2 L176.7 65.7 L183.3 68.3 L190.0 71.2 L196.7 74.2 L203.3 77.3 L210.0 80.5 L216.7 83.9 L223.3 87.5 L230.0 91.1 L236.7 94.8 L243.3 98.6 L250.0 102.5 L256.7 106.5 L263.3 110.5 L270.0 114.5 L276.7 118.6 L283.3 122.8 L290.0 126.9 L296.7 131.0 L303.3 135.2 L310.0 139.3 L316.7 143.3 L323.3 147.4 L330.0 151.4 L336.7 155.3 L343.3 159.1 L350.0 162.9 L356.7 166.5 L363.3 170.1 L370.0 173.5 L376.7 176.8 L383.3 180.0 L390.0 183.0 L396.7 185.8 L403.3 188.6 L410.0 191.1 L416.7 193.5 L423.3 195.7 L430.0 197.7 L436.7 199.5 L443.3 201.1 L450.0 202.5"/>
+<circle cx="150" cy="56.8" r="5" fill="var(--text)"/>
+<text x="158" y="42" font-size="12">(45°, 2,83)</text>
+<g font-size="12" text-anchor="end"><text x="44" y="31.5">4</text><text x="44" y="81.5">2</text><text x="44" y="131.5">0</text><text x="44" y="181.5">−2</text></g>
+<g font-size="12" text-anchor="middle"><text x="50" y="231">0</text><text x="150" y="231">45</text><text x="250" y="231">90</text><text x="350" y="231">135</text><text x="450" y="231">180</text><text x="250" y="252">θ in Grad</text></g>
+<text x="16" y="118" font-size="13" font-style="italic">r</text>
+<g font-size="12"><line x1="300" y1="30" x2="322" y2="30" stroke="#2563eb" stroke-width="2"/><text x="328" y="34">(1, 3)</text><line x1="300" y1="48" x2="322" y2="48" stroke="#dc2626" stroke-width="2"/><text x="328" y="52">(2, 2)</text><line x1="300" y1="66" x2="322" y2="66" stroke="#16a34a" stroke-width="2"/><text x="328" y="70">(3, 1)</text></g>
+</svg>
+<p>OpenCV: <code>cv2.HoughLines(kanten, 1, np.pi/180, schwelle)</code> auf einem Kantenbild, z. B. aus <code>cv2.Canny</code>.</p>
+</div>
+
+<p class="teil"><strong>(c)</strong> <span class="pkt">3 Punkte</span> Wie erkennt man mit der Hough-Transformation einen <strong>Kreis</strong>? Wie sieht der Parameterraum aus, wenn der Radius <strong>unbekannt</strong> ist?</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>Grundgleichung ist $(x - a)^2 + (y - b)^2 = r^2$ mit Mittelpunkt $\vec c_K = (a\ \ b)^T$.</p>
+<ul>
+<li><strong>Radius bekannt:</strong> Für jeden Kantenpunkt werden alle möglichen Mittelpunkte $(a, b)$ eingetragen. Das ist ein Kreis im a-b-Raum. Die Kreise der Punkte auf demselben Kreis schneiden sich im gesuchten Mittelpunkt, dem Maximum im Akkumulator. Sonst ist das Vorgehen wie bei Linien. Der Parameterraum ist 2D mit $(a, b)$.</li>
+<li><strong>Radius unbekannt:</strong> Man muss über alle möglichen Radien iterieren. Der Parameterraum wird <strong>3D</strong> mit $(a, b, r)$. Jeder Kantenpunkt erzeugt darin einen Kegel. Das Maximum liefert Mittelpunkt und Radius. Speicher und Rechenzeit steigen stark.</li>
+</ul>
+<p>OpenCV: <code>cv2.HoughCircles(grau, cv2.HOUGH_GRADIENT, dp, minDist, minRadius=…, maxRadius=…)</code></p>
+</div>
+</section>
+
+<!-- 7 -->
+<section class="aufgabe">
+<h2 id="a7">7 · SIFT (Scale Invariant Feature Transform)</h2>
+
+<p class="teil"><strong>(a)</strong> <span class="pkt">2 Punkte</span> Erklären Sie, wie SIFT Merkmale findet und warum diese skalierungsinvariant sind.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>Harris-Ecken sind rotations-, aber nicht skalierungsinvariant, weil das Fenster fest ist. SIFT baut deshalb eine Bildpyramide.</p>
+<ul>
+<li>Das Bild wird in mehreren Stufen (Oktaven) verkleinert und in jeder Oktave mehrmals mit Gauß geglättet. Das simuliert ein Objekt, das näher oder weiter weg ist.</li>
+<li>Benachbarte Bilder werden voneinander abgezogen. Das ist die Difference of Gaussians (DoG).</li>
+<li>Gesucht werden Extrema. Ein Punkt zählt, wenn er stärker ist als alle Nachbarn im eigenen und in den benachbarten DoG-Bildern.</li>
+<li>Schwellwerte entfernen Rauschen.</li>
+</ul>
+<p>Weil auf allen Größen gesucht wird, ist das Merkmal skalierungsinvariant.</p>
+</div>
+
+<p class="teil"><strong>(b)</strong> <span class="pkt">3 Punkte</span> Beschreiben Sie den SIFT-Deskriptor, insbesondere das Histogramm, und wie er rotationsinvariant wird.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>Am Merkmal wird die Hauptrichtung bestimmt, also der stärkste Gradient. Der Deskriptor wird relativ dazu berechnet und ist dadurch rotationsinvariant. Die Umgebung wird in 4 × 4 Zellen geteilt. Pro Zelle gibt es ein Histogramm der Gradientenrichtungen mit 8 Bins, gewichtet mit der Gradientenstärke.</p>
+$$4 \cdot 4 \cdot 8 = 128 \text{ Werte}$$
+<p>OpenCV: <code>sift = cv2.SIFT_create()</code> und <code>kp, des = sift.detectAndCompute(grau, None)</code></p>
+</div>
+
+<p class="teil"><strong>(c)</strong> <span class="pkt">1 Punkt</span> Wie werden zwei SIFT-Deskriptoren verglichen?</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>Über die euklidische Distanz (L2) im 128-dimensionalen Deskriptorraum.</p>
+$$ED(x, y) = \lVert x - y \rVert_2 = \sqrt{\sum_{i=1}^{128} (x_i - y_i)^2}$$
+<p>Für jeden gelernten Deskriptor wird die Distanz zu jedem gefundenen berechnet. Die kürzeste Distanz ist der Match, gegebenenfalls nur unter einem Schwellwert.</p>
+<p>OpenCV: <code>cv2.BFMatcher(cv2.NORM_L2).match(des1, des2)</code></p>
+</div>
+</section>
+
+<!-- 8 -->
+<section class="aufgabe">
+<h2 id="a8">8 · IBVS und PBVS</h2>
+<p class="teil">Vergleichen Sie <strong>Image-Based</strong> (IBVS) und <strong>Position-Based Visual Servoing</strong> (PBVS). Beschreiben Sie für jeden der drei Punkte, wie IBVS und PBVS sich unterscheiden, und nennen Sie jeweils einen Vor- und einen Nachteil von IBVS gegenüber PBVS.</p>
+<div class="reveal" data-label="Gemeinsame Grundlage zeigen">
+<p>Beide nutzen das Regelgesetz $v_c = -\lambda L^+ e$. Dabei ist $\lambda$ die Verstärkung. $L$ ist die Interaction Matrix bzw. Image Jacobian. Sie bildet die Kamerageschwindigkeit auf die Bildgeschwindigkeit ab, $\dot s = L v_c$.</p>
+</div>
+
+<p class="teil"><strong>(a)</strong> <span class="pkt">3 Punkte</span> Regelfehler</p>
+<div class="reveal" data-label="Lösung zeigen">
+<ul>
+<li><strong>IBVS:</strong> Fehler im Bildraum, $e = s - s^*$. Das sind aktuelle minus gewünschte Merkmalspositionen in Pixel.</li>
+<li><strong>PBVS:</strong> Fehler im 3D-Raum, $e_p = ({}^c t,\ \theta u)$. Das sind Translation und Rotation zur Zielpose.</li>
+<li><strong>+ IBVS:</strong> Der Fehler wird direkt im Bild gemessen, ohne Pose-Schätzung dazwischen. Dadurch ist IBVS robust gegen Kalibrier- und Modellfehler.</li>
+<li><strong>− IBVS:</strong> Der Bildfehler sagt nicht direkt, wie weit die Kamera im Raum vom Ziel entfernt ist. Translation und Rotation sind gekoppelt, bei PBVS weitgehend entkoppelt. Bei großen Rotationen kann die Regelung schlecht konvergieren.</li>
+</ul>
+</div>
+
+<p class="teil"><strong>(b)</strong> <span class="pkt">3 Punkte</span> Benötigte Geometrie und Daten</p>
+<div class="reveal" data-label="Lösung zeigen">
+<ul>
+<li><strong>IBVS:</strong> Bildmerkmale, Korrespondenzen zum Zielbild (Feature Matching) und die Tiefe $Z$ der Merkmale für $L$. Eine Schätzung von $Z$ reicht. Eine Kalibrierung ist nicht zwingend.</li>
+<li><strong>PBVS:</strong> 3D-Modell bzw. bekannte 3D-Punkte, eine Pose-Schätzung (z. B. PnP) und eine kalibrierte Kamera $K$.</li>
+<li><strong>+ IBVS:</strong> Es braucht kein 3D-Modell und keine genaue Kalibrierung. Es gibt weniger Fehlerquellen.</li>
+<li><strong>− IBVS:</strong> Es braucht ein Zielbild und zuverlässige Merkmale bzw. Korrespondenzen. Die Tiefe $Z$ für $L$ muss geschätzt werden. PBVS hängt dafür ganz von Kalibrierung und Pose-Schätzung ab.</li>
+</ul>
+</div>
+
+<p class="teil"><strong>(c)</strong> <span class="pkt">2 Punkte</span> Trajektorie</p>
+<div class="reveal" data-label="Lösung zeigen">
+<ul>
+<li><strong>IBVS:</strong> Die Merkmale laufen im Bild etwa gerade zum Ziel. Die Kamerabahn im 3D-Raum ist gekrümmt bzw. unintuitiv.</li>
+<li><strong>PBVS:</strong> Die Kamera fährt im 3D-Raum gerade zum Ziel. Die Merkmale im Bild werden nicht kontrolliert.</li>
+<li><strong>+ IBVS:</strong> Das Objekt bleibt sicher im Sichtfeld (FOV), weil die Bildbewegung direkt geregelt wird. Bei PBVS können Merkmale das Bild verlassen.</li>
+<li><strong>− IBVS:</strong> Die Kamerabahn im Raum ist schwer vorhersagbar. Umwege, Gelenkgrenzen oder Kollisionen sind möglich.</li>
+</ul>
+</div>
+</section>
+
+<!-- 9 -->
+<section class="aufgabe">
+<h2 id="a9">9 · Pipeline zur Zielpose</h2>
+<p class="teil"><span class="pkt">6 Punkte</span> Ein Roboter mit Kamera soll eine bestimmte <strong>Zielpose</strong> relativ zu einem Objekt erreichen. Skizzieren Sie allgemein die Pipeline vom Kamerabild bis zur Roboterbewegung und erklären Sie die einzelnen Schritte.</p>
+<div class="reveal" data-label="Lösung zeigen">
+<p>Allgemeiner Aufbau ist z. B. eine Kamera am Roboterflansch (eye-in-hand). Die Zielpose ist als Zielbild bzw. gewünschte Merkmale $s^*$ vorgegeben (IBVS) oder als gewünschte relative Pose (PBVS).</p>
+<svg class="diagramm" viewBox="0 0 640 230" role="img" aria-label="Pipeline: Kalibrierung, Kamerabild, Objekt finden, Merkmale, Pose, Regelfehler, Regelgesetz, Roboter, zurück zu neuem Bild">
+<defs><marker id="spitze" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="pfeilspitze" d="M0 0 L10 5 L0 10 z"/></marker></defs>
+<g font-size="12" text-anchor="middle">
+<rect class="kasten" x="10" y="15" width="135" height="62" rx="8"/><text x="77" y="38">Kalibrierung</text><text x="77" y="54">K, Verzerrung,</text><text x="77" y="70">Hand-Auge</text>
+<rect class="kasten" x="170" y="15" width="135" height="62" rx="8"/><text x="237" y="38">Kamerabild</text><text x="237" y="54">entzerren,</text><text x="237" y="70">glätten</text>
+<rect class="kasten" x="330" y="15" width="135" height="62" rx="8"/><text x="397" y="38">Objekt finden</text><text x="397" y="54">Detektion /</text><text x="397" y="70">Segmentierung</text>
+<rect class="kasten" x="490" y="15" width="140" height="62" rx="8"/><text x="560" y="34">Merkmale</text><text x="560" y="50">z. B. SIFT,</text><text x="560" y="66">Matching mit Zielbild</text>
+<rect class="kasten" x="490" y="140" width="140" height="70" rx="8"/><text x="560" y="162">Pose (nur PBVS)</text><text x="560" y="178">PnP +</text><text x="560" y="194">RANSAC</text>
+<rect class="kasten" x="330" y="140" width="135" height="70" rx="8"/><text x="397" y="162">Regelfehler</text><text x="397" y="178">e = s − s* bzw.</text><text x="397" y="194">eₚ (Pose)</text>
+<rect class="kasten" x="170" y="140" width="135" height="70" rx="8"/><text x="237" y="168">Regelgesetz</text><text x="237" y="186">v_c = −λ L⁺ e</text>
+<rect class="kasten" x="10" y="140" width="135" height="70" rx="8"/><text x="77" y="168">Roboter</text><text x="77" y="186">fährt mit v_c</text>
+<text x="160" y="112" font-size="11">neues Bild, bis e ≈ 0</text>
+</g>
+<g class="pfeil" marker-end="url(#spitze)">
+<line x1="145" y1="46" x2="168" y2="46"/><line x1="305" y1="46" x2="328" y2="46"/><line x1="465" y1="46" x2="488" y2="46"/>
+<line x1="560" y1="77" x2="560" y2="138"/>
+<line x1="490" y1="175" x2="467" y2="175"/><line x1="330" y1="175" x2="307" y2="175"/><line x1="170" y1="175" x2="147" y2="175"/>
+<polyline class="rueck" points="77,140 77,122 237,122 237,79"/>
+</g>
+</svg>
+<ol>
+<li><strong>Einmalig kalibrieren:</strong> intrinsisch ($K$, Verzerrung, Schachbrett) und die Lage der Kamera zum Roboter (Hand-Auge-Kalibrierung).</li>
+<li><strong>Bild aufnehmen,</strong> entzerren und gegebenenfalls mit Gauß glätten.</li>
+<li><strong>Objekt finden:</strong> Detektion oder Segmentierung, z. B. mit HSV-Schwellwerten oder einem CNN.</li>
+<li><strong>Merkmale:</strong> z. B. SIFT-Features und -Deskriptoren, alternativ Ecken, Marker oder gelernte Features. Das Matching mit dem Zielbild bzw. der Referenz ergibt Korrespondenzen.</li>
+<li><strong>Pose (nur PBVS):</strong> Mit bekannten 3D-Punkten des Objekts liefert PnP mit RANSAC $(R, t)$ relativ zur Kamera. Bei einer Tiefenkamera kann ICP die Pose verfeinern. IBVS überspringt diesen Schritt.</li>
+<li><strong>Regelfehler:</strong> Bei PBVS ist es die Differenz aktuelle zu Zielpose, $e_p = ({}^c t,\ \theta u)$. Bei IBVS ist es die Differenz der Bildmerkmale zum Zielbild, $e = s - s^*$, ohne Pose-Schätzung.</li>
+<li><strong>Regelgesetz:</strong> $v_c = -\lambda L^+ e$ ergibt die Kamerageschwindigkeit. Über die Hand-Auge-Transformation wird sie in eine Robotergeschwindigkeit umgerechnet und ausgeführt.</li>
+<li><strong>Schleife:</strong> neues Bild, bis $e \approx 0$. Eine einmalige Messung gleicht Kalibrier-, Pose- und Positionierfehler sowie eine Objektbewegung nicht aus. Die Rückkopplung schon.</li>
+</ol>
+<p>OpenCV: <code>cv2.calibrateCamera</code>, <code>cv2.undistort</code>, <code>cv2.inRange</code>, <code>cv2.SIFT_create</code>, <code>cv2.BFMatcher</code>, <code>cv2.solvePnPRansac</code>, <code>cv2.Rodrigues</code></p>
+</div>
+</section>
+
+<!-- 10 -->
+<section class="aufgabe">
+<h2 id="a10">10 · Multiple Choice</h2>
+<p class="teil"><span class="pkt">6 Punkte, je Teil 1,5 Punkte</span> Kreuzen Sie alle richtigen Aussagen an.</p>
+
+<div class="mc-block">
+<h3>(a) k-Means</h3>
+<ul class="mc">
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">k-Means ist ein Verfahren des Unsupervised Learning.</span></label></li>
+<li data-ok="0"><label><input type="checkbox"> <span class="aussage">k-Means benötigt gelabelte Trainingsdaten.</span></label></li>
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">Die Anzahl der Cluster $k$ wird vom Anwender vorgegeben (Hyperparameter).</span></label></li>
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">In jeder Iteration wird jedes Zentrum auf den Mittelwert der ihm zugeordneten Punkte gesetzt.</span></label></li>
+</ul>
+<p class="no-print"><button class="btn small mc-check" type="button">Auswerten</button></p>
+<div class="mc-erkl" hidden><p>Ablauf: $k$ wählen, Zentren initialisieren, jeden Punkt dem nächsten Zentrum zuordnen (euklidische Distanz), Zentren als Mittelwert neu berechnen. Das wird wiederholt, bis sich die Zuordnung kaum noch ändert.</p></div>
+</div>
+
+<div class="mc-block">
+<h3>(b) Optical Flow</h3>
+<ul class="mc">
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">Optical Flow beschreibt die Bewegung von Bildpunkten über die Zeit, $\dot s = (\dot x, \dot y)^T$.</span></label></li>
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">Er kann durch Translation oder Rotation der Kamera oder durch Bewegung des Objekts entstehen.</span></label></li>
+<li data-ok="0"><label><input type="checkbox"> <span class="aussage">Optical Flow liefert direkt die 6D-Geschwindigkeit der Kamera.</span></label></li>
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">Der Zusammenhang zur Kamerabewegung wird über die Interaction Matrix beschrieben, $\dot s = L_s v_c$.</span></label></li>
+</ul>
+<p class="no-print"><button class="btn small mc-check" type="button">Auswerten</button></p>
+<div class="mc-erkl" hidden><p>Optical Flow beschreibt nur die Bildbewegung in 2D. Die Kamera hat 6 Freiheitsgrade. Die Umrechnung leistet die Image Jacobian bzw. Interaction Matrix.</p></div>
+</div>
+
+<div class="mc-block">
+<h3>(c) PnP</h3>
+<ul class="mc">
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">PnP benötigt 2D-3D-Korrespondenzen und die intrinsische Matrix $K$.</span></label></li>
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">PnP liefert Rotation $R$ und Translation $t$ des Objekts relativ zur Kamera.</span></label></li>
+<li data-ok="0"><label><input type="checkbox"> <span class="aussage">PnP ist von sich aus robust gegenüber falschen Feature-Matches.</span></label></li>
+<li data-ok="0"><label><input type="checkbox"> <span class="aussage">PnP funktioniert ohne Kamerakalibrierung.</span></label></li>
+</ul>
+<p class="no-print"><button class="btn small mc-check" type="button">Auswerten</button></p>
+<div class="mc-erkl" hidden><p>Klassisches PnP nutzt alle Korrespondenzen. Outlier verfälschen die Pose, deshalb RANSAC. $K$ muss bekannt sein. In OpenCV kommt $R$ als Rotationsvektor <code>rvec</code> und wird mit <code>cv2.Rodrigues</code> in eine Matrix umgerechnet.</p></div>
+</div>
+
+<div class="mc-block">
+<h3>(d) Harris Corners</h3>
+<ul class="mc">
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">Harris wertet die Eigenwerte $\lambda_1, \lambda_2$ der Matrix $M$ im Suchfenster aus.</span></label></li>
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">Sind beide Eigenwerte groß, liegt eine Ecke vor.</span></label></li>
+<li data-ok="0"><label><input type="checkbox"> <span class="aussage">Ist ein Eigenwert groß und der andere klein, liegt eine Ecke vor.</span></label></li>
+<li data-ok="1"><label><input type="checkbox"> <span class="aussage">Harris-Ecken sind rotationsinvariant, aber nicht skalierungsinvariant.</span></label></li>
+</ul>
+<p class="no-print"><button class="btn small mc-check" type="button">Auswerten</button></p>
+<div class="mc-erkl" hidden><p>Einer groß und einer klein bedeutet Kante. Beide klein bedeutet flache Fläche. Die Antwortfunktion lautet in der Literatur $R = \lambda_1\lambda_2 - k(\lambda_1 + \lambda_2)^2$, auf der Folie $R = \lambda_1\lambda_2 - k(\lambda_1 - \lambda_2)^2$. Harris ist wegen des festen Fensters nicht skalierungsinvariant, deshalb SIFT. OpenCV: <code>cv2.cornerHarris</code>, <code>cv2.goodFeaturesToTrack</code>.</p></div>
+</div>
+</section>
+
+<p style="color: var(--muted); font-size: .85rem; margin-top: 2em;">Nachgestellt aus dem Gedächtnisprotokoll der Prüfung vom 17.12.2026, Gruppe A. Die Lösungen sind ausgearbeitet und nicht offiziell.</p>
+</main>
+</div>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/contrib/auto-render.min.js"></script>
+<script src="assets/core.js"></script>
+<script>
+(function () {
+  "use strict";
+  function markiere(block, auswerten) {
+    block.querySelectorAll(".mc li").forEach(function (li) {
+      var ok = li.getAttribute("data-ok") === "1";
+      var an = li.querySelector("input").checked;
+      li.classList.remove("richtig", "falsch");
+      li.classList.add(ok ? "richtig" : "falsch");
+      var u = li.querySelector(".urteil");
+      if (!u) { u = document.createElement("span"); u.className = "urteil"; li.querySelector("label").appendChild(u); }
+      u.textContent = (ok ? "richtig" : "falsch") + (auswerten ? (ok === an ? " ✓" : " ✗") : "");
+    });
+    block.querySelector(".mc-erkl").hidden = false;
+  }
+  function zuruecksetzen(block) {
+    block.querySelector(".mc-erkl").hidden = true;
+    block.querySelectorAll(".mc li").forEach(function (li) {
+      li.classList.remove("richtig", "falsch");
+      var u = li.querySelector(".urteil");
+      if (u) u.remove();
+    });
+  }
+  document.querySelectorAll(".mc-block").forEach(function (block) {
+    block.querySelector(".mc-check").addEventListener("click", function () { markiere(block, true); });
+  });
+  var alle = document.getElementById("alleLoesungen");
+  alle.addEventListener("click", function () {
+    var auf = alle.getAttribute("data-auf") !== "1";
+    document.querySelectorAll(".reveal-wrap").forEach(function (w) {
+      if (w.classList.contains("open") !== auf) w.querySelector("button").click();
+    });
+    document.querySelectorAll(".mc-block").forEach(function (b) { if (auf) markiere(b, false); else zuruecksetzen(b); });
+    alle.setAttribute("data-auf", auf ? "1" : "0");
+    alle.textContent = auf ? "Alle Lösungen verbergen" : "Alle Lösungen zeigen";
+  });
+})();
+</script>
+</body>
+</html>

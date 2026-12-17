@@ -135,6 +135,7 @@
       dd,
       el("a", { class: "nav" + (page === "fragen" ? " active" : ""), href: r + "fragen.html" + (chap ? "#k" + chap : ""), text: "Fragen" }),
       el("a", { class: "nav" + (page === "formeln" ? " active" : ""), href: r + "formelblatt.html", text: "Formelblatt" }),
+      el("a", { class: "nav" + (page === "alt" ? " active" : ""), href: r + "altpruefung.html", text: "Altprüfung" }),
       el("span", { class: "spacer" }),
       el("button", { class: "nav", type: "button", title: "Hell/Dunkel umschalten", text: "◐ Theme", onclick: toggleTheme })
     ]);
